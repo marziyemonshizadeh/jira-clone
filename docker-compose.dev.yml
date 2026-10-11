@@ -1,0 +1,16 @@
+# docker-compose.dev.yml
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jira-clone-front
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    command: sh -c "pnpm install && pnpm dev --host 0.0.0.0"
