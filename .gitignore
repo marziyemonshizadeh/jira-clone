@@ -20,6 +20,17 @@
 /.next/
 /out/
 
+.pnpm-store/*
+
+# vscode
+.vscode/*
+
+# cursor
+.cursor/*   
+
+AGENTS.md
+PROJECT_PLAN.md
+
 # production
 /build
 
