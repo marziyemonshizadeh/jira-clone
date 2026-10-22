@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const iranSans = localFont({
+  variable: "--font-iran-sans",
+  display: "swap",
+  src: [
+    { path: "../public/fonts/IRANSansX-UltraLight.woff2", weight: "200" },
+    { path: "../public/fonts/IRANSansX-Light.woff2", weight: "300" },
+    { path: "../public/fonts/IRANSansX-Regular.woff2", weight: "400" },
+    { path: "../public/fonts/IRANSansX-Medium.woff2", weight: "500" },
+    { path: "../public/fonts/IRANSansX-DemiBold.woff2", weight: "600" },
+    { path: "../public/fonts/IRANSansX-Bold.woff2", weight: "700" },
+    { path: "../public/fonts/IRANSansX-ExtraBold.woff2", weight: "800" },
+    { path: "../public/fonts/IRANSansX-Black.woff2", weight: "900" },
+  ],
 });
 
 const geistMono = Geist_Mono({
@@ -24,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${iranSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
