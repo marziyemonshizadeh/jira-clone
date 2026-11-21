@@ -1,20 +1,12 @@
-import "server-only";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "./generated/prisma/client";
-import { getServerEnv } from "./env";
+import mongoose from "mongoose";
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const MONGODB_URI = "mongodb://localhost:27017/next-test";
 
-export function getDb() {
-  if (!globalForPrisma.prisma) {
-    globalForPrisma.prisma = new PrismaClient({
-      adapter: new PrismaPg({
-        connectionString: getServerEnv().DATABASE_URL,
-        max: 5,
-        connectionTimeoutMillis: 15000,
-        idleTimeoutMillis: 30000,
-      }),
-    });
+export async function connectToDB() {
+  try {
+    await mongoose.connect(MONGODB_URI);
+  } catch (err) {
+    console.error(err);
+    throw err;
   }
-  return globalForPrisma.prisma;
 }

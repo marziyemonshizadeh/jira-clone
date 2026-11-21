@@ -1,30 +1,6 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth/auth";
-import { getDb } from "@/lib/db";
-import { initializeUserBoard } from "@/lib/init-user-board";
+
 
 export default async function BoardPage() {
-  const session = await getSession();
-  // if (!session) redirect("/login?continue=%2FBoard");
-  // await initializeUserBoard(session.user.id);
-  // const boards = await getDb().board.findMany({
-  //   where: { userId: session.user.id },
-  //   select: {
-  //     id: true,
-  //     name: true,
-  //     columns: {
-  //       orderBy: { order: "asc" },
-  //       select: {
-  //         id: true,
-  //         name: true,
-  //         jobApplications: {
-  //           orderBy: { order: "asc" },
-  //           select: { id: true, company: true, position: true },
-  //         },
-  //       },
-  //     },
-  //   },
-  // });
 
 
   return (

@@ -1,16 +1,12 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
 import { validateEmail, validatePassword } from "@/lib/validation";
-
-type FormErrors = {
-  name?: string;
-  email?: string;
-  password?: string;
-  confirmPassword?: string;
-};
+import {   signupAction,
+  type SignupInput, } from "@/lib/actions/auth";
 
 function getSafeContinueUrl(value: string | null): string {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
@@ -26,69 +22,76 @@ export default function SignupForm() {
   const continueUrl = getSafeContinueUrl(searchParams.get("continue"));
   const linkQuery =
     continueUrl === "/" ? "" : `?continue=${encodeURIComponent(continueUrl)}`;
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [generalError, setGeneralError] = useState<string>();
-  const [isLoading, setIsLoading] = useState(false);
+
   const [showPassword, setShowPassword] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setGeneralError(undefined);
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm<SignupInput>({
+    mode: "onSubmit",
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+    },
+  });
 
-    const nextErrors: FormErrors = {
-      name: name.trim() ? undefined : "لطفاً نام و نام خانوادگی خود را وارد کنید.",
-      email: validateEmail(email),
-      password: validatePassword(password),
-      confirmPassword:
-        confirmPassword === password ? undefined : "رمزهای عبور یکسان نیستند.",
-    };
-
-    setErrors(nextErrors);
-
-    if (Object.values(nextErrors).some(Boolean)) {
-      return;
-    }
-
-    setIsLoading(true);
+  const onSubmit = async (data: SignupInput) => {
+    clearErrors("root");
 
     try {
-      const response = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
-      });
+      const result = await signupAction(data);
 
-      if (!response.ok) {
-        const result: unknown = await response.json();
-        const message =
-          result &&
-          typeof result === "object" &&
-          "message" in result &&
-          typeof result.message === "string"
-            ? result.message
-            : "ایجاد حساب انجام نشد. لطفاً دوباره تلاش کنید.";
-        setGeneralError(message);
+      if (!result.ok) {
+        if (result.fieldErrors) {
+          (Object.keys(result.fieldErrors) as Array<keyof SignupInput>).forEach(
+            (field) => {
+              const message = result.fieldErrors?.[field];
+              if (message) {
+                setError(field, { type: "server", message });
+              }
+            }
+          );
+        }
+
+        if (result.message) {
+          setError("root.serverError", {
+            type: "server",
+            message: result.message,
+          });
+        }
+
         return;
       }
 
       router.push(continueUrl);
       router.refresh();
     } catch {
-      setGeneralError("ایجاد حساب انجام نشد. لطفاً دوباره تلاش کنید.");
-    } finally {
-      setIsLoading(false);
+      setError("root.serverError", {
+        type: "server",
+        message: "ایجاد حساب انجام نشد. لطفاً دوباره تلاش کنید.",
+      });
     }
-  }
+  };
 
   const inputClass = (hasError: boolean) =>
-    `w-full rounded border bg-white px-3 py-2.5 text-sm text-[#172B4D] outline-none transition placeholder:text-[#7A869A] focus:border-[#0052CC] focus:ring-2 focus:ring-[#0052CC]/20 ${hasError ? "border-[#DE350B]" : "border-[#DFE1E6]"}`;
+    `w-full rounded border bg-white px-3 py-2.5 text-sm text-[#172B4D] outline-none transition placeholder:text-[#7A869A] focus:border-[#0052CC] focus:ring-2 focus:ring-[#0052CC]/20 ${
+      hasError ? "border-[#DE350B]" : "border-[#DFE1E6]"
+    }`;
+
+  const generalError = errors.root?.serverError?.message;
 
   return (
-    <div dir="rtl" className="rounded-lg bg-white px-8 py-10 text-right shadow-[0_4px_12px_rgba(9,30,66,0.15)]">
+    <div
+      dir="rtl"
+      className="rounded-lg bg-white px-8 py-10 text-right shadow-[0_4px_12px_rgba(9,30,66,0.15)]"
+    >
       <svg
         aria-label="اتلسیان"
         className="mx-auto h-10 w-10 text-[#0052CC]"
@@ -107,48 +110,158 @@ export default function SignupForm() {
         حساب کاربری خود را ایجاد کنید
       </h1>
 
-      <form className="mt-8 space-y-5" noValidate onSubmit={handleSubmit}>
+      <form className="mt-8 space-y-5" noValidate onSubmit={handleSubmit(onSubmit)}>
         {generalError && (
-          <div role="alert" className="rounded border border-[#DE350B] bg-[#FFEBE6] px-3 py-2 text-sm text-[#BF2600]">
+          <div
+            role="alert"
+            className="rounded border border-[#DE350B] bg-[#FFEBE6] px-3 py-2 text-sm text-[#BF2600]"
+          >
             {generalError}
           </div>
         )}
 
         <div>
-          <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-[#172B4D]">نام و نام خانوادگی</label>
-          <input id="name" name="name" type="text" autoComplete="name" value={name} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "name-error" : undefined} onChange={(event) => { setName(event.target.value); setErrors((current) => ({ ...current, name: undefined })); }} className={inputClass(Boolean(errors.name))} />
-          {errors.name && <p id="name-error" className="mt-1.5 text-sm text-[#DE350B]">{errors.name}</p>}
+          <label
+            htmlFor="name"
+            className="mb-1.5 block text-sm font-medium text-[#172B4D]"
+          >
+            نام و نام خانوادگی
+          </label>
+          <input
+            id="name"
+            type="text"
+            autoComplete="name"
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? "name-error" : undefined}
+            className={inputClass(Boolean(errors.name))}
+            {...register("name", {
+              validate: (value) =>
+                value.trim()
+                  ? true
+                  : "لطفاً نام و نام خانوادگی خود را وارد کنید.",
+            })}
+          />
+          {errors.name && (
+            <p id="name-error" className="mt-1.5 text-sm text-[#DE350B]">
+              {errors.name.message}
+            </p>
+          )}
         </div>
 
         <div>
-          <label htmlFor="signup-email" className="mb-1.5 block text-sm font-medium text-[#172B4D]">ایمیل</label>
-          <input id="signup-email" name="email" type="email" autoComplete="email" value={email} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "signup-email-error" : undefined} onChange={(event) => { setEmail(event.target.value); setErrors((current) => ({ ...current, email: undefined })); }} className={inputClass(Boolean(errors.email))} />
-          {errors.email && <p id="signup-email-error" className="mt-1.5 text-sm text-[#DE350B]">{errors.email}</p>}
+          <label
+            htmlFor="signup-email"
+            className="mb-1.5 block text-sm font-medium text-[#172B4D]"
+          >
+            ایمیل
+          </label>
+          <input
+            id="signup-email"
+            type="email"
+            autoComplete="email"
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "signup-email-error" : undefined}
+            className={inputClass(Boolean(errors.email))}
+            {...register("email", {
+              validate: (value) => validateEmail(value) || true,
+            })}
+          />
+          {errors.email && (
+            <p id="signup-email-error" className="mt-1.5 text-sm text-[#DE350B]">
+              {errors.email.message}
+            </p>
+          )}
         </div>
 
         <div>
-          <label htmlFor="signup-password" className="mb-1.5 block text-sm font-medium text-[#172B4D]">رمز عبور</label>
+          <label
+            htmlFor="signup-password"
+            className="mb-1.5 block text-sm font-medium text-[#172B4D]"
+          >
+            رمز عبور
+          </label>
           <div className="relative">
-            <input id="signup-password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "signup-password-error" : undefined} onChange={(event) => { setPassword(event.target.value); setErrors((current) => ({ ...current, password: undefined })); }} className={`${inputClass(Boolean(errors.password))} pr-16`} />
-            <button type="button" aria-label={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"} aria-pressed={showPassword} onClick={() => setShowPassword((current) => !current)} className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-[#0052CC] hover:text-[#0747A6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC]">{showPassword ? "پنهان" : "نمایش"}</button>
+            <input
+              id="signup-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={
+                errors.password ? "signup-password-error" : undefined
+              }
+              className={`${inputClass(Boolean(errors.password))} pr-16`}
+              {...register("password", {
+                validate: (value) => validatePassword(value) || true,
+              })}
+            />
+            <button
+              type="button"
+              aria-label={
+                showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"
+              }
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((current) => !current)}
+              className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-[#0052CC] hover:text-[#0747A6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC]"
+            >
+              {showPassword ? "پنهان" : "نمایش"}
+            </button>
           </div>
-          {errors.password && <p id="signup-password-error" className="mt-1.5 text-sm text-[#DE350B]">{errors.password}</p>}
+          {errors.password && (
+            <p
+              id="signup-password-error"
+              className="mt-1.5 text-sm text-[#DE350B]"
+            >
+              {errors.password.message}
+            </p>
+          )}
         </div>
 
         <div>
-          <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-medium text-[#172B4D]">تکرار رمز عبور</label>
-          <input id="confirm-password" name="confirmPassword" type={showPassword ? "text" : "password"} autoComplete="new-password" value={confirmPassword} aria-invalid={Boolean(errors.confirmPassword)} aria-describedby={errors.confirmPassword ? "confirm-password-error" : undefined} onChange={(event) => { setConfirmPassword(event.target.value); setErrors((current) => ({ ...current, confirmPassword: undefined })); }} className={inputClass(Boolean(errors.confirmPassword))} />
-          {errors.confirmPassword && <p id="confirm-password-error" className="mt-1.5 text-sm text-[#DE350B]">{errors.confirmPassword}</p>}
+          <label
+            htmlFor="confirm-password"
+            className="mb-1.5 block text-sm font-medium text-[#172B4D]"
+          >
+            تکرار رمز عبور
+          </label>
+          <input
+            id="confirm-password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            aria-invalid={Boolean(errors.confirmPassword)}
+            aria-describedby={
+              errors.confirmPassword ? "confirm-password-error" : undefined
+            }
+            className={inputClass(Boolean(errors.confirmPassword))}
+            {...register("confirmPassword", {
+              validate: (value) =>
+                value === getValues("password") ||
+                "رمزهای عبور یکسان نیستند.",
+            })}
+          />
+          {errors.confirmPassword && (
+            <p
+              id="confirm-password-error"
+              className="mt-1.5 text-sm text-[#DE350B]"
+            >
+              {errors.confirmPassword.message}
+            </p>
+          )}
         </div>
 
-        <button type="submit" disabled={isLoading} className="w-full rounded bg-[#0052CC] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0747A6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
-          {isLoading ? "در حال ایجاد حساب..." : "ایجاد حساب کاربری"}
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full rounded bg-[#0052CC] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0747A6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isSubmitting ? "در حال ایجاد حساب..." : "ایجاد حساب کاربری"}
         </button>
       </form>
 
       <p className="mt-8 text-center text-sm text-[#7A869A]">
         قبلاً حساب کاربری ساخته‌اید؟{" "}
-        <Link href={`/login${linkQuery}`} className="text-[#0052CC] hover:underline">وارد شوید</Link>
+        <Link href={`/login${linkQuery}`} className="text-[#0052CC] hover:underline">
+          وارد شوید
+        </Link>
       </p>
     </div>
   );
