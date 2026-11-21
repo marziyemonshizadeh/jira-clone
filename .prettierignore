@@ -2,5 +2,6 @@
 out
 build
 node_modules
+lib/generated
 .pnpm-store
 pnpm-lock.yaml

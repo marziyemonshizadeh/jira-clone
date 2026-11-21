@@ -53,3 +53,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.neon
+
+!.env.example
+/lib/generated/
+/playwright-report/
+/test-results/
