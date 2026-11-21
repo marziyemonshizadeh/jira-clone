@@ -1,54 +1,44 @@
+import "server-only";
 import { betterAuth } from "better-auth";
-import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { initializeUserBoard } from "../init-user-board";
-import connectDB from "../db";
+import { getDb } from "../db";
+import { getServerEnv } from "../env";
 
-const mongooseInstance = await connectDB();
-const client = mongooseInstance.connection.getClient();
-const db = client.db();
-
-export const auth = betterAuth({
-  database: mongodbAdapter(db, {
-    client,
-  }),
-  session: {
-    cookieCache: {
+function createAuth() {
+  const env = getServerEnv();
+  return betterAuth({
+    baseURL: env.BETTER_AUTH_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    database: prismaAdapter(getDb(), {
+      provider: "postgresql",
+      transaction: true,
+    }),
+    emailAndPassword: {
       enabled: true,
-      maxAge: 60 * 60,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
     },
-  },
-  emailAndPassword: {
-    enabled: true,
-  },
-  databaseHooks: {
-    user: {
-      create: {
-        after: async (user) => {
-          if (user.id) {
+    rateLimit: { enabled: true, storage: "database", window: 60, max: 30 },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
             await initializeUserBoard(user.id);
-          }
+          },
         },
       },
     },
-  },
-});
-
-export async function getSession() {
-  const result = await auth.api.getSession({
-    headers: await headers(),
   });
-
-  return result;
 }
 
-export async function signOut() {
-  const result = await auth.api.signOut({
-    headers: await headers(),
-  });
+let auth: ReturnType<typeof createAuth> | undefined;
 
-  if (result.success) {
-    redirect("/sign-in");
-  }
+export function getAuth() {
+  return (auth ??= createAuth());
+}
+
+export async function getSession() {
+  return getAuth().api.getSession({ headers: await headers() });
 }
