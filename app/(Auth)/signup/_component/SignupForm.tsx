@@ -4,17 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { validateEmail, validatePassword } from "@/lib/validation";
-import {   signupAction,
-  type SignupInput, } from "@/lib/actions/auth";
-
-function getSafeContinueUrl(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    return "/";
-  }
-
-  return value;
-}
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FormInput } from "@/components/@base/Inputs/CustomInput";
+import { signupAction, SignupInput } from "@/lib/actions/authAction";
+import { signupSchema } from "@/lib/validations/authSchema";
+import { SignUpModel } from "./signUpModel";
+import { getSafeContinueUrl } from "@/lib/services/helper/helper";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -26,20 +21,15 @@ export default function SignupForm() {
   const [showPassword, setShowPassword] = useState(false);
 
   const {
-    register,
+    control,
     handleSubmit,
-    getValues,
     setError,
     clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<SignupInput>({
     mode: "onSubmit",
-    defaultValues: {
-      name: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-    },
+    resolver: zodResolver(signupSchema),
+    defaultValues: SignUpModel,
   });
 
   const onSubmit = async (data: SignupInput) => {
@@ -48,19 +38,28 @@ export default function SignupForm() {
     try {
       const result = await signupAction(data);
 
-      if (!result.ok) {
-        if (result.fieldErrors) {
-          (Object.keys(result.fieldErrors) as Array<keyof SignupInput>).forEach(
-            (field) => {
-              const message = result.fieldErrors?.[field];
-              if (message) {
-                setError(field, { type: "server", message });
-              }
-            }
-          );
-        }
+      if (!result.success) {
+        if (typeof result.message === "object" && result.message !== null) {
+          const { fieldErrors, formErrors } = result.message;
 
-        if (result.message) {
+          if (fieldErrors) {
+            (
+              Object.keys(fieldErrors) as Array<keyof SignupInput>
+            ).forEach((field) => {
+              const fieldMessage = fieldErrors[field]?.[0];
+              if (fieldMessage) {
+                setError(field, { type: "server", message: fieldMessage });
+              }
+            });
+          }
+
+          if (formErrors?.length) {
+            setError("root.serverError", {
+              type: "server",
+              message: formErrors.join(" "),
+            });
+          }
+        } else if (typeof result.message === "string" && result.message) {
           setError("root.serverError", {
             type: "server",
             message: result.message,
@@ -80,12 +79,19 @@ export default function SignupForm() {
     }
   };
 
-  const inputClass = (hasError: boolean) =>
-    `w-full rounded border bg-white px-3 py-2.5 text-sm text-[#172B4D] outline-none transition placeholder:text-[#7A869A] focus:border-[#0052CC] focus:ring-2 focus:ring-[#0052CC]/20 ${
-      hasError ? "border-[#DE350B]" : "border-[#DFE1E6]"
-    }`;
-
   const generalError = errors.root?.serverError?.message;
+  const passwordType = showPassword ? "text" : "password";
+  const passwordToggle = (
+    <button
+      type="button"
+      aria-label={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
+      aria-pressed={showPassword}
+      onClick={() => setShowPassword((current) => !current)}
+      className="text-sm font-medium text-[#0052CC] hover:text-[#0747A6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC]"
+    >
+      {showPassword ? "پنهان" : "نمایش"}
+    </button>
+  );
 
   return (
     <div
@@ -110,7 +116,11 @@ export default function SignupForm() {
         حساب کاربری خود را ایجاد کنید
       </h1>
 
-      <form className="mt-8 space-y-5" noValidate onSubmit={handleSubmit(onSubmit)}>
+      <form
+        className="mt-8 space-y-5"
+        noValidate
+        onSubmit={handleSubmit(onSubmit)}
+      >
         {generalError && (
           <div
             role="alert"
@@ -120,133 +130,45 @@ export default function SignupForm() {
           </div>
         )}
 
-        <div>
-          <label
-            htmlFor="name"
-            className="mb-1.5 block text-sm font-medium text-[#172B4D]"
-          >
-            نام و نام خانوادگی
-          </label>
-          <input
-            id="name"
-            type="text"
-            autoComplete="name"
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? "name-error" : undefined}
-            className={inputClass(Boolean(errors.name))}
-            {...register("name", {
-              validate: (value) =>
-                value.trim()
-                  ? true
-                  : "لطفاً نام و نام خانوادگی خود را وارد کنید.",
-            })}
-          />
-          {errors.name && (
-            <p id="name-error" className="mt-1.5 text-sm text-[#DE350B]">
-              {errors.name.message}
-            </p>
-          )}
-        </div>
+        <FormInput
+          control={control}
+          name="userName"
+          label="نام کاربری"
+          type="text"
+          autoComplete="username"
+          isRowDirection={false}
+        />
 
-        <div>
-          <label
-            htmlFor="signup-email"
-            className="mb-1.5 block text-sm font-medium text-[#172B4D]"
-          >
-            ایمیل
-          </label>
-          <input
-            id="signup-email"
-            type="email"
-            autoComplete="email"
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? "signup-email-error" : undefined}
-            className={inputClass(Boolean(errors.email))}
-            {...register("email", {
-              validate: (value) => validateEmail(value) || true,
-            })}
-          />
-          {errors.email && (
-            <p id="signup-email-error" className="mt-1.5 text-sm text-[#DE350B]">
-              {errors.email.message}
-            </p>
-          )}
-        </div>
+        <FormInput
+          control={control}
+          name="email"
+          label="ایمیل"
+          type="email"
+          autoComplete="email"
+          isRowDirection={false}
+        />
 
-        <div>
-          <label
-            htmlFor="signup-password"
-            className="mb-1.5 block text-sm font-medium text-[#172B4D]"
-          >
-            رمز عبور
-          </label>
-          <div className="relative">
-            <input
-              id="signup-password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              aria-invalid={Boolean(errors.password)}
-              aria-describedby={
-                errors.password ? "signup-password-error" : undefined
-              }
-              className={`${inputClass(Boolean(errors.password))} pr-16`}
-              {...register("password", {
-                validate: (value) => validatePassword(value) || true,
-              })}
-            />
-            <button
-              type="button"
-              aria-label={
-                showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"
-              }
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((current) => !current)}
-              className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-[#0052CC] hover:text-[#0747A6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC]"
-            >
-              {showPassword ? "پنهان" : "نمایش"}
-            </button>
-          </div>
-          {errors.password && (
-            <p
-              id="signup-password-error"
-              className="mt-1.5 text-sm text-[#DE350B]"
-            >
-              {errors.password.message}
-            </p>
-          )}
-        </div>
+        <FormInput
+          control={control}
+          name="password"
+          label="رمز عبور"
+          type={passwordType}
+          autoComplete="new-password"
+          isRowDirection={false}
+          className="pe-16"
+          suffix={passwordToggle}
+        />
 
-        <div>
-          <label
-            htmlFor="confirm-password"
-            className="mb-1.5 block text-sm font-medium text-[#172B4D]"
-          >
-            تکرار رمز عبور
-          </label>
-          <input
-            id="confirm-password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            aria-invalid={Boolean(errors.confirmPassword)}
-            aria-describedby={
-              errors.confirmPassword ? "confirm-password-error" : undefined
-            }
-            className={inputClass(Boolean(errors.confirmPassword))}
-            {...register("confirmPassword", {
-              validate: (value) =>
-                value === getValues("password") ||
-                "رمزهای عبور یکسان نیستند.",
-            })}
-          />
-          {errors.confirmPassword && (
-            <p
-              id="confirm-password-error"
-              className="mt-1.5 text-sm text-[#DE350B]"
-            >
-              {errors.confirmPassword.message}
-            </p>
-          )}
-        </div>
+        <FormInput
+          control={control}
+          name="confirmPassword"
+          label="تکرار رمز عبور"
+          type={passwordType}
+          autoComplete="new-password"
+          isRowDirection={false}
+          className="pe-16"
+          suffix={passwordToggle}
+        />
 
         <button
           type="submit"
@@ -259,7 +181,10 @@ export default function SignupForm() {
 
       <p className="mt-8 text-center text-sm text-[#7A869A]">
         قبلاً حساب کاربری ساخته‌اید؟{" "}
-        <Link href={`/login${linkQuery}`} className="text-[#0052CC] hover:underline">
+        <Link
+          href={`/login${linkQuery}`}
+          className="text-[#0052CC] hover:underline"
+        >
           وارد شوید
         </Link>
       </p>
