@@ -1,0 +1,39 @@
+/*
+ * `.rmdp-border` and `.rmdp-border-top` are classes react-multi-date-picker toggles on by
+ * itself: `.rmdp-border` appears on the popup when the `shadow` prop is set to `false`
+ * (replacing the default heavy box-shadow with a 1px outline), and `.rmdp-border-top`
+ * appears as the single separator line under a top-positioned plugin (our
+ * CalendarTypeSwitch). Overriding their color here keeps both lines on the same light
+ * neutral tone the switch itself uses, instead of the library's default blue-gray.
+ */
+.rmdp-border {
+  border: 1px solid #e5e5e5 !important;
+}
+
+.rmdp-border-top {
+  border-top-color: #e5e5e5 !important;
+}
+
+/*
+ * The popup's little arrow (`.rmdp-ep-arrow`) is laid out by react-element-popper
+ * *next to* the popup, not on top of it: the arrow gets an inline height of 11px and
+ * the popup is pushed down by those same 11px. The only thing that keeps the popup's
+ * outline from cutting across the base of the arrow is the 1px border the library
+ * draws on the arrow's facing side — it counts on the browser default box-sizing so
+ * that 1px lands *outside* the 11px box and covers the popup's edge.
+ *
+ * Tailwind's preflight sets `box-sizing: border-box` on every element, so that border
+ * collapses inside the arrow and stops covering anything, which is what made the
+ * `.rmdp-border` outline run right under the arrow and leave it looking detached from
+ * the calendar. Restoring content-box here (and on the rotated square that forms the
+ * arrow head, sized the same way) puts the masking strip back over the popup edge.
+ */
+.rmdp-ep-arrow,
+.rmdp-ep-arrow::after {
+  box-sizing: content-box;
+}
+
+/* Keep the two visible edges of the arrow head on the same tone as `.rmdp-border`. */
+.rmdp-ep-arrow::after {
+  border-color: #e5e5e5 !important;
+}
