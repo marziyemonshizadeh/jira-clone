@@ -9,14 +9,14 @@ const iranSans = localFont({
   variable: "--font-iran-sans",
   display: "swap",
   src: [
-    { path: "../public/fonts/IRANSansX-UltraLight.woff2", weight: "200" },
-    { path: "../public/fonts/IRANSansX-Light.woff2", weight: "300" },
-    { path: "../public/fonts/IRANSansX-Regular.woff2", weight: "400" },
-    { path: "../public/fonts/IRANSansX-Medium.woff2", weight: "500" },
-    { path: "../public/fonts/IRANSansX-DemiBold.woff2", weight: "600" },
-    { path: "../public/fonts/IRANSansX-Bold.woff2", weight: "700" },
-    { path: "../public/fonts/IRANSansX-ExtraBold.woff2", weight: "800" },
-    { path: "../public/fonts/IRANSansX-Black.woff2", weight: "900" },
+    { path: "../../public/fonts/IRANSansX-UltraLight.woff2", weight: "200" },
+    { path: "../../public/fonts/IRANSansX-Light.woff2", weight: "300" },
+    { path: "../../public/fonts/IRANSansX-Regular.woff2", weight: "400" },
+    { path: "../../public/fonts/IRANSansX-Medium.woff2", weight: "500" },
+    { path: "../../public/fonts/IRANSansX-DemiBold.woff2", weight: "600" },
+    { path: "../../public/fonts/IRANSansX-Bold.woff2", weight: "700" },
+    { path: "../../public/fonts/IRANSansX-ExtraBold.woff2", weight: "800" },
+    { path: "../../public/fonts/IRANSansX-Black.woff2", weight: "900" },
   ],
 });
 
