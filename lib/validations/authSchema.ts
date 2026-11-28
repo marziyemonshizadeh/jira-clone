@@ -1,4 +1,4 @@
-import z from "zod";
+import { z } from "zod";
 
 export const signupSchema = z
   .object({
@@ -7,7 +7,11 @@ export const signupSchema = z
       .trim()
       .min(3, { error: "نام باید حداقل 3 کاراکتر داشته باشد" }),
 
-    email: z.email({ error: "لطفا ایمیل را وارد کنید." }).trim().toLowerCase().min(1, { error: "لطفا ایمیل را وارد کنید." }),
+    email: z
+      .email({ error: "لطفا ایمیل را وارد کنید." })
+      .trim()
+      .toLowerCase()
+      .min(1, { error: "لطفا ایمیل را وارد کنید." }),
 
     password: z
       .string()
@@ -19,3 +23,12 @@ export const signupSchema = z
     error: "تکرار رمز عبور با رمز عبور یکسان نیست",
     path: ["confirmPassword"],
   });
+
+export const loginSchema = z.object({
+  email: z.email("لطفاً یک ایمیل معتبر وارد کنید.").trim(),
+  password: z.string().min(1, "وارد کردن رمز عبور الزامی است."),
+  rememberMe: z.boolean(),
+});
+
+export type SignUpModelType = z.infer<typeof signupSchema>;
+export type LoginModelType = z.infer<typeof loginSchema>;
