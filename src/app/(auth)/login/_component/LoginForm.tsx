@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FormInput } from "@/components/@base/Inputs/CustomInput";
+import { FormInput } from "@/components/common/Inputs/CustomInput";
 import { getSafeContinueUrl } from "@/lib/services/helper/helper";
 import { LoginModelType, loginSchema } from "@/lib/validations/authSchema";
 import { loginAction } from "@/lib/actions/authAction";
@@ -49,14 +49,14 @@ export default function LoginForm() {
           const { fieldErrors, formErrors } = result.message;
 
           if (fieldErrors) {
-            (
-              Object.keys(fieldErrors) as Array<keyof LoginModelType>
-            ).forEach((field) => {
-              const fieldMessage = fieldErrors[field]?.[0];
-              if (fieldMessage) {
-                setError(field, { type: "server", message: fieldMessage });
-              }
-            });
+            (Object.keys(fieldErrors) as Array<keyof LoginModelType>).forEach(
+              (field) => {
+                const fieldMessage = fieldErrors[field]?.[0];
+                if (fieldMessage) {
+                  setError(field, { type: "server", message: fieldMessage });
+                }
+              },
+            );
           }
 
           if (formErrors?.length) {

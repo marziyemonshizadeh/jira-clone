@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Board, Column, JobApplication } from "../models/models.types";
-import { updateJobApplication } from "../actions/job-applications";
+import { Board, Column, JobApplication } from "@/lib/models/models.types";
+import { updateJobApplication } from "@/lib/actions/job-applications";
 
 export function useBoard(initialBoard?: Board | null) {
   const [columns, setColumns] = useState<Column[]>(initialBoard?.columns || []);

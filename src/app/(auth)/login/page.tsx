@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import LoginForm from "@/app/(Auth)/login/_component/LoginForm";
+import LoginForm from "@/app/(auth)/login/_component/LoginForm";
 
 export const metadata: Metadata = {
   title: "ورود به حساب کاربری",

@@ -11,7 +11,7 @@ import Footer from "react-multi-date-picker/plugins/range_picker_footer";
 
 import { cn } from "@tailwindUtility";
 
-import "@/components/@base/Form/Inputs/CustomFormDateInput.css";
+import "./CustomFormDateInput.css";
 
 //#region ---------- calendar type switch (date picker plugin)
 // react-multi-date-picker only mounts plugins whose element type is a component,
@@ -34,10 +34,10 @@ const CalendarTypeSwitch = ({ isMiladi, onToggle }) => (
         type="button"
         onClick={() => onToggle(false)}
         className={cn(
-          "relative z-10 flex-1 rounded-full py-1 text-[12px] w-[calc(50%-0.125rem)]! font-medium transition-colors duration-300 cursor-pointer",
+          "relative z-10 w-[calc(50%-0.125rem)]! flex-1 cursor-pointer rounded-full py-1 text-[12px] font-medium transition-colors duration-300",
           isMiladi
             ? "text-neutral-500 hover:text-neutral-700"
-            : "text-neutral-500 font-bold",
+            : "font-bold text-neutral-500",
         )}
       >
         شمسی
@@ -46,9 +46,9 @@ const CalendarTypeSwitch = ({ isMiladi, onToggle }) => (
         type="button"
         onClick={() => onToggle(true)}
         className={cn(
-          "relative z-10 flex-1 rounded-full py-1 text-[12px] font-medium transition-colors duration-300 cursor-pointer",
+          "relative z-10 flex-1 cursor-pointer rounded-full py-1 text-[12px] font-medium transition-colors duration-300",
           isMiladi
-            ? "text-neutral-500 hover:text-neutral-700 font-bold"
+            ? "font-bold text-neutral-500 hover:text-neutral-700"
             : "text-neutral-500",
         )}
       >
