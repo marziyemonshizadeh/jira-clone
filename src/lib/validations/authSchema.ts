@@ -30,5 +30,16 @@ export const loginSchema = z.object({
   rememberMe: z.boolean(),
 });
 
+export const verifyOtpSchema = z.object({
+  email: z.email("لطفاً یک ایمیل معتبر وارد کنید.").trim().toLowerCase(),
+  otp: z.string().length(6, "کد تایید باید ۶ رقم باشد."),
+});
+
+export const sendOtpSchema = z.object({
+  email: z.email("لطفاً یک ایمیل معتبر وارد کنید.").trim().toLowerCase(),
+});
+
+export type VerifyOtpType = z.infer<typeof verifyOtpSchema>;
+export type SendOtpType = z.infer<typeof sendOtpSchema>;
 export type SignUpModelType = z.infer<typeof signupSchema>;
 export type LoginModelType = z.infer<typeof loginSchema>;

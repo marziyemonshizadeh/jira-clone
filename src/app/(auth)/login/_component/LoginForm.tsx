@@ -186,10 +186,10 @@ export default function LoginForm() {
 
       <div className="mt-8 flex items-center justify-center gap-2 text-sm">
         <Link
-          href={`/login/resetpassword${linkQuery}`}
+          href={`/verify-email${linkQuery}`}
           className="text-[#0052CC] hover:underline"
         >
-          نمی‌توانید وارد شوید؟
+          لاگین با ایمیل otp
         </Link>
         <span aria-hidden="true" className="text-[#7A869A]">
           •

@@ -22,8 +22,19 @@ const UserModelSchema = new mongoose.Schema({
     minLength: 8,
     select: false,
   },
+
+  otp: {
+    code: { type: String, select: false },
+    expiresAt: { type: Date, select: false },
+  },
+
+  emailVerified: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-const UserModel = mongoose.models.User || mongoose.model("User", UserModelSchema);
+const UserModel =
+  mongoose.models.User || mongoose.model("User", UserModelSchema);
 
 export default UserModel;
