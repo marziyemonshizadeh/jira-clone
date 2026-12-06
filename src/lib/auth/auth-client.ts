@@ -1,6 +1,3 @@
 "use client";
 
-import { createAuthClient } from "better-auth/react";
-
-export const authClient = createAuthClient();
-export const { signIn, signUp, signOut, useSession } = authClient;
+export { SessionProvider, signIn, signOut, useSession } from "next-auth/react";
