@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuth } from "@/lib/auth/auth";
+import { auth } from "@/lib/auth/auth";
 
 export async function proxy(request: NextRequest) {
+  void request;
+  void auth;
   // const { pathname, search } = request.nextUrl;
-  // const session = await getAuth().api.getSession({ headers: request.headers });
-  // const isAuthRoute = pathname === "/login" || pathname === "/signup";
-
-  // if (isAuthRoute && session)
+  // const session = await auth();
+  // const isAuthRoute =
+  //   pathname === "/login" ||
+  //   pathname === "/signup" ||
+  //   pathname === "/verify-email";
+  //
+  // if (isAuthRoute && session) {
   //   return NextResponse.redirect(new URL("/", request.url));
+  // }
   // if (!isAuthRoute && !session) {
   //   const loginUrl = new URL("/login", request.url);
   //   loginUrl.searchParams.set("continue", `${pathname}${search}`);

@@ -1,1 +1,1 @@
-export { getAuth, getSession } from "./src/lib/auth/auth";
+export { handlers, auth, signIn, signOut } from "./src/lib/auth/auth";
