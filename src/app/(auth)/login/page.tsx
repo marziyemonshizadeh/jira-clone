@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import LoginForm from "@/app/(auth)/login/_component/LoginForm";
 
 export const metadata: Metadata = {
-  title: "ورود به حساب کاربری",
+  title: "لاگین حساب کاربری",
 };
 
 export default function LoginPage() {

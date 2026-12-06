@@ -3,12 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormInput } from "@/components/common/Inputs/CustomInput";
-import { getSafeContinueUrl } from "@/lib/services/helper/helper";
+import { getSafeContinueUrl } from "@/lib/services/helper";
 import { LoginModelType, loginSchema } from "@/lib/validations/authSchema";
-import { loginAction } from "@/lib/actions/authAction";
 import { LoginModel } from "./loginModel";
 
 export default function LoginForm() {
@@ -38,40 +38,18 @@ export default function LoginForm() {
     clearErrors("root");
 
     try {
-      const result = await loginAction({
-        email: data.email.trim(),
+      const result = await signIn("credentials", {
+        email: data.email.trim().toLowerCase(),
         password: data.password,
         rememberMe: data.rememberMe,
+        redirect: false,
       });
 
-      if (!result.success) {
-        if (typeof result.message === "object" && result.message !== null) {
-          const { fieldErrors, formErrors } = result.message;
-
-          if (fieldErrors) {
-            (Object.keys(fieldErrors) as Array<keyof LoginModelType>).forEach(
-              (field) => {
-                const fieldMessage = fieldErrors[field]?.[0];
-                if (fieldMessage) {
-                  setError(field, { type: "server", message: fieldMessage });
-                }
-              },
-            );
-          }
-
-          if (formErrors?.length) {
-            setError("root.serverError", {
-              type: "server",
-              message: formErrors.join(" "),
-            });
-          }
-        } else if (typeof result.message === "string" && result.message) {
-          setError("root.serverError", {
-            type: "server",
-            message: result.message,
-          });
-        }
-
+      if (!result || result.error) {
+        setError("root.serverError", {
+          type: "server",
+          message: "ایمیل یا رمز عبور نادرست است.",
+        });
         return;
       }
 
