@@ -66,6 +66,28 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  @keyframes snake {
+  0%, 100% {
+    clip-path: inset(0 0 95% 0);
+    }
+  25% {
+    clip-path: inset(0 95% 0 0);
+    }
+  50% {
+    clip-path: inset(95% 0 0 0);
+    }
+  75% {
+    clip-path: inset(0 0 0 95%);
+    }
+  }
+  @keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+    }
+  100% {
+    transform: translateX(100%);
+    }
+  }
 }
 
 :root {
@@ -194,4 +216,12 @@
   html {
     @apply font-sans;
   }
+}
+
+@utility animate-snake {
+    animation: snake 2s linear infinite;
+}
+
+@utility animate-shimmer {
+    animation: shimmer 2s infinite;
 }
