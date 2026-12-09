@@ -1,39 +1,66 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Mail, KeyRound, CheckCircle2 } from "lucide-react";
+import { signIn } from "next-auth/react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRight, CheckCircle2, KeyRound, Mail } from "lucide-react";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { sendOtpAction, verifyEmailOtpAction } from "@/lib/actions/authAction";
-import { getSafeContinueUrl } from "@/lib/services/helper/helper";
+import { sendOtpAction } from "@/lib/actions/authAction";
+import {
+  OTP_ERROR_MESSAGES,
+  OTP_LENGTH,
+  OTP_RESEND_COUNTDOWN_SECONDS,
+} from "@/lib/services/constants";
+import { getSafeContinueUrl } from "@/lib/services/helper";
+import {
+  sendOtpSchema,
+  verifyOtpSchema,
+  type SendOtpType,
+  type VerifyOtpType,
+} from "@/lib/validations/authSchema";
 
 export default function VerifyEmailForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialEmail = searchParams.get("email") || "";
+  const initialEmail = searchParams.get("email")?.trim().toLowerCase() ?? "";
   const continueUrl = getSafeContinueUrl(searchParams.get("continue"));
+  const linkQuery =
+    continueUrl === "/" ? "" : `?continue=${encodeURIComponent(continueUrl)}`;
 
-  // Step 1: "email" | Step 2: "otp"
   const [step, setStep] = useState<"email" | "otp">(
     initialEmail ? "otp" : "email",
   );
-  const [email, setEmail] = useState(initialEmail);
-  const [otp, setOtp] = useState("");
+  const [verifiedEmail, setVerifiedEmail] = useState(initialEmail);
   const [statusMessage, setStatusMessage] = useState<{
     type: "error" | "success";
     text: string;
   } | null>(null);
 
   const [isPending, startTransition] = useTransition();
-  const [countdown, setCountdown] = useState(60);
+  const [countdown, setCountdown] = useState(OTP_RESEND_COUNTDOWN_SECONDS);
   const canResend = countdown === 0;
 
-  // Countdown timer for Step 2
+  const emailForm = useForm<SendOtpType>({
+    mode: "onSubmit",
+    resolver: zodResolver(sendOtpSchema),
+    defaultValues: { email: initialEmail },
+  });
+
+  const otpForm = useForm<VerifyOtpType>({
+    mode: "onSubmit",
+    resolver: zodResolver(verifyOtpSchema),
+    defaultValues: { email: initialEmail, otp: "" },
+  });
+
+  const otpValue = useWatch({ control: otpForm.control, name: "otp" }) ?? "";
+
   useEffect(() => {
     if (step === "otp" && countdown > 0) {
       const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
@@ -41,29 +68,20 @@ export default function VerifyEmailForm() {
     }
   }, [step, countdown]);
 
-  // Step 1 Handler: Request OTP
-  const handleRequestOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedEmail = email.trim().toLowerCase();
-
-    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setStatusMessage({
-        type: "error",
-        text: "لطفاً یک آدرس ایمیل معتبر وارد کنید.",
-      });
-      return;
-    }
-
+  const onRequestOtp = (data: SendOtpType) => {
+    const normalizedEmail = data.email.trim().toLowerCase();
     setStatusMessage(null);
+
     startTransition(async () => {
-      const res = await sendOtpAction({ email: trimmedEmail });
+      const res = await sendOtpAction({ email: normalizedEmail });
       if (res.success) {
+        setVerifiedEmail(normalizedEmail);
+        otpForm.reset({ email: normalizedEmail, otp: "" });
         setStatusMessage({
           type: "success",
           text: res.message || "کد تایید با موفقیت ارسال شد.",
         });
-        setCountdown(60);
-        setOtp("");
+        setCountdown(OTP_RESEND_COUNTDOWN_SECONDS);
         setStep("otp");
       } else {
         setStatusMessage({
@@ -77,20 +95,19 @@ export default function VerifyEmailForm() {
     });
   };
 
-  // Resend OTP in Step 2
   const handleResendOtp = () => {
     if (!canResend || isPending) return;
 
     setStatusMessage(null);
     startTransition(async () => {
-      const res = await sendOtpAction({ email: email.trim().toLowerCase() });
+      const res = await sendOtpAction({ email: verifiedEmail });
       if (res.success) {
         setStatusMessage({
           type: "success",
           text: "کد تایید جدید ارسال شد.",
         });
-        setCountdown(60);
-        setOtp("");
+        setCountdown(OTP_RESEND_COUNTDOWN_SECONDS);
+        otpForm.setValue("otp", "");
       } else {
         setStatusMessage({
           type: "error",
@@ -103,37 +120,38 @@ export default function VerifyEmailForm() {
     });
   };
 
-  // Step 2 Handler: Verify OTP
-  const handleVerifyOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (otp.length !== 6) {
-      setStatusMessage({
-        type: "error",
-        text: "لطفاً کد ۶ رقمی را به طور کامل وارد کنید.",
-      });
-      return;
-    }
-
+  const onVerifyOtp = (data: VerifyOtpType) => {
     setStatusMessage(null);
+
     startTransition(async () => {
-      const res = await verifyEmailOtpAction({
-        email: email.trim().toLowerCase(),
-        otp,
-      });
-      if (res.success) {
+      try {
+        const result = await signIn("email-otp", {
+          email: data.email.trim().toLowerCase(),
+          otp: data.otp,
+          redirect: false,
+        });
+
+        if (!result || result.error) {
+          const errorMessage =
+            (result?.code && OTP_ERROR_MESSAGES[result.code]) ||
+            "کد تایید اشتباه است یا منقضی شده است.";
+          setStatusMessage({
+            type: "error",
+            text: errorMessage,
+          });
+          return;
+        }
+
         setStatusMessage({
           type: "success",
           text: "ورود موفقیت‌آمیز بود. در حال انتقال به داشبورد...",
         });
         router.push(continueUrl);
         router.refresh();
-      } else {
+      } catch {
         setStatusMessage({
           type: "error",
-          text:
-            typeof res.message === "string"
-              ? res.message
-              : "کد تایید اشتباه است یا منقضی شده است.",
+          text: "خطایی در تایید کد رخ داد. لطفاً مجدداً تلاش کنید.",
         });
       }
     });
@@ -144,7 +162,6 @@ export default function VerifyEmailForm() {
       dir="rtl"
       className="rounded-xl border border-[#DFE1E6] bg-white px-8 py-10 text-right shadow-[0_4px_16px_rgba(9,30,66,0.12)]"
     >
-      {/* Atlassian Logo */}
       <svg
         aria-label="اتلسیان"
         className="mx-auto h-10 w-10 text-[#0052CC]"
@@ -159,7 +176,6 @@ export default function VerifyEmailForm() {
         <path d="m16 12.58-3.18 5.57h6.36L16 12.58Z" fill="white" />
       </svg>
 
-      {/* Header Info */}
       <h1 className="mt-6 text-center text-2xl font-bold text-[#172B4D]">
         {step === "email" ? "ورود با ایمیل یک‌بار مصرف" : "تایید کد امنیتی"}
       </h1>
@@ -167,10 +183,9 @@ export default function VerifyEmailForm() {
       <p className="mt-2 text-center text-sm leading-relaxed text-[#626F86]">
         {step === "email"
           ? "ایمیل کاری خود را وارد کنید تا کد ورود یک‌بار مصرف برای شما ارسال شود."
-          : `کد ۶ رقمی ارسال‌شده به ${email} را وارد کنید.`}
+          : `کد ۶ رقمی ارسال‌شده به ${verifiedEmail} را وارد کنید.`}
       </p>
 
-      {/* Status Alert */}
       {statusMessage && (
         <div
           role="alert"
@@ -187,9 +202,12 @@ export default function VerifyEmailForm() {
         </div>
       )}
 
-      {/* STEP 1: Enter Email */}
       {step === "email" && (
-        <form onSubmit={handleRequestOtp} className="mt-8 space-y-5">
+        <form
+          onSubmit={emailForm.handleSubmit(onRequestOtp)}
+          noValidate
+          className="mt-8 space-y-5"
+        >
           <div>
             <label
               htmlFor="email-input"
@@ -202,16 +220,19 @@ export default function VerifyEmailForm() {
                 id="email-input"
                 type="email"
                 dir="ltr"
-                required
                 autoFocus
                 disabled={isPending}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
+                {...emailForm.register("email")}
                 className="h-11 w-full rounded-md border border-[#DFE1E6] bg-[#FAFBFC] px-3.5 pl-10 text-left text-sm text-[#172B4D] transition outline-none focus:border-[#0052CC] focus:bg-white focus:ring-2 focus:ring-[#0052CC]/20 disabled:cursor-not-allowed disabled:opacity-60"
               />
               <Mail className="pointer-events-none absolute top-3 left-3 h-5 w-5 text-[#7A869A]" />
             </div>
+            {emailForm.formState.errors.email?.message && (
+              <p className="mt-1.5 text-xs text-[#DE350B]">
+                {emailForm.formState.errors.email.message}
+              </p>
+            )}
           </div>
 
           <button
@@ -224,9 +245,12 @@ export default function VerifyEmailForm() {
         </form>
       )}
 
-      {/* STEP 2: Enter OTP & View Countdown */}
       {step === "otp" && (
-        <form onSubmit={handleVerifyOtp} className="mt-8 space-y-6">
+        <form
+          onSubmit={otpForm.handleSubmit(onVerifyOtp)}
+          noValidate
+          className="mt-8 space-y-6"
+        >
           <div className="flex flex-col items-center justify-center space-y-3">
             <div className="flex items-center gap-2 text-xs text-[#626F86]">
               <KeyRound className="h-4 w-4 text-[#0052CC]" />
@@ -234,52 +258,63 @@ export default function VerifyEmailForm() {
             </div>
 
             <div dir="ltr" className="my-2">
-              <InputOTP
-                maxLength={6}
-                value={otp}
-                onChange={(val) => setOtp(val)}
-                disabled={isPending}
-                autoFocus
-              >
-                <InputOTPGroup className="gap-2 sm:gap-2.5">
-                  <InputOTPSlot
-                    index={0}
-                    className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
-                  />
-                  <InputOTPSlot
-                    index={1}
-                    className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
-                  />
-                  <InputOTPSlot
-                    index={2}
-                    className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
-                  />
-                  <InputOTPSlot
-                    index={3}
-                    className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
-                  />
-                  <InputOTPSlot
-                    index={4}
-                    className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
-                  />
-                  <InputOTPSlot
-                    index={5}
-                    className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
-                  />
-                </InputOTPGroup>
-              </InputOTP>
+              <Controller
+                control={otpForm.control}
+                name="otp"
+                render={({ field }) => (
+                  <InputOTP
+                    maxLength={OTP_LENGTH}
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={isPending}
+                    autoFocus
+                  >
+                    <InputOTPGroup className="gap-2 sm:gap-2.5">
+                      <InputOTPSlot
+                        index={0}
+                        className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
+                      />
+                      <InputOTPSlot
+                        index={1}
+                        className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
+                      />
+                      <InputOTPSlot
+                        index={2}
+                        className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
+                      />
+                      <InputOTPSlot
+                        index={3}
+                        className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
+                      />
+                      <InputOTPSlot
+                        index={4}
+                        className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
+                      />
+                      <InputOTPSlot
+                        index={5}
+                        className="h-12 w-11 rounded-md border-[#DFE1E6] text-lg font-bold shadow-xs focus:border-[#0052CC] sm:w-12"
+                      />
+                    </InputOTPGroup>
+                  </InputOTP>
+                )}
+              />
             </div>
+
+            {otpForm.formState.errors.otp?.message && (
+              <p className="text-xs text-[#DE350B]">
+                {otpForm.formState.errors.otp.message}
+              </p>
+            )}
           </div>
 
           <button
             type="submit"
-            disabled={isPending || otp.length !== 6}
+            disabled={isPending || otpValue.length !== OTP_LENGTH}
             className="h-11 w-full rounded-md bg-[#0052CC] px-4 text-sm font-semibold text-white transition hover:bg-[#0747A6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0052CC] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? "در حال بررسی..." : "تایید و ورود به جیرا"}
           </button>
 
-          {/* Resend and change email actions */}
           <div className="flex items-center justify-between border-t border-[#EBECF0] pt-1 text-xs">
             <button
               type="button"
@@ -307,10 +342,9 @@ export default function VerifyEmailForm() {
         </form>
       )}
 
-      {/* Footer Back Link */}
       <div className="mt-8 flex items-center justify-center border-t border-[#EBECF0] pt-5 text-sm">
         <Link
-          href={`/login${continueUrl ? `?continue=${encodeURIComponent(continueUrl)}` : ""}`}
+          href={`/login${linkQuery}`}
           className="text-[#0052CC] hover:underline"
         >
           بازگشت به ورود با رمز عبور
