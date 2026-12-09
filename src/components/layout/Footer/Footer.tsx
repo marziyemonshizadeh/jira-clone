@@ -26,23 +26,23 @@ export function Footer() {
               <ul className="space-y-2 text-xs">
                 <li>
                   <a href="#" className="hover:text-blue-600">
-                    جیرا نرم‌افزار
+                    نرم افزار مدیریت پروزه
                   </a>
                 </li>
                 <li>
                   <a href="#" className="hover:text-blue-600">
-                    مدیریت خدمات جیرا
+                    نرم افزار api document
                   </a>
                 </li>
                 <li>
                   <a href="#" className="hover:text-blue-600">
-                    کانفلوئنس
+                    نرم افزار رزرو میز کتابخانه
                   </a>
                 </li>
                 <li>
                   <a href="#" className="hover:text-blue-600">
-                    بیت‌باکت
-                  </a>
+                    چت بات
+                   </a>
                 </li>
               </ul>
             </div>
@@ -53,16 +53,6 @@ export function Footer() {
                 <li>
                   <a href="#" className="hover:text-blue-600">
                     مستندات
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-blue-600">
-                    قالب‌ها
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-blue-600">
-                    انجمن کاربران
                   </a>
                 </li>
                 <li>
@@ -79,11 +69,6 @@ export function Footer() {
                 <li>
                   <a href="#" className="hover:text-blue-600">
                     درباره ما
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="hover:text-blue-600">
-                    فرصت‌های شغلی
                   </a>
                 </li>
                 <li>
