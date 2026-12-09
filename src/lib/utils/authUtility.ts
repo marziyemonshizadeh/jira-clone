@@ -1,62 +1,49 @@
-import jwt, { type JwtPayload } from "jsonwebtoken";
-import { cookies } from "next/headers";
-import UserModel from "../models/UserModel";
+import { auth } from "@/lib/auth/auth";
 import { connectToDB } from "../db";
+import UserModel from "../models/UserModel";
 
-const JWT_SECRET =
-  process.env.JWT_SECRET || "fidbviqsdjdfnbijonoksffmevoperfmbine0e3eribmpkrwlmblvwe";
-
-export interface AuthTokenPayload extends JwtPayload {
-  userId: string;
+export interface AuthUser {
+  _id: string;
+  userName: string;
+  email: string;
+  emailVerified: boolean;
+  image?: string | null;
 }
 
-function isAuthTokenPayload(
-  payload: string | JwtPayload
-): payload is AuthTokenPayload {
-  return (
-    typeof payload === "object" &&
-    payload !== null &&
-    "userId" in payload &&
-    typeof payload.userId === "string"
-  );
+interface LeanUserDoc {
+  _id: { toString(): string };
+  userName: string;
+  email: string;
+  emailVerified?: boolean;
+  image?: string | null;
 }
 
-export const createToken = (userId: string): string => {
-  return jwt.sign(
-    {
-      userId,
-    },
-    JWT_SECRET,
-    {
-      expiresIn: "7d",
-    }
-  );
-};
+export const getUser = async (): Promise<AuthUser | null> => {
+  const session = await auth();
 
-export const getUser = async () => {
-  const cookiesStore = await cookies();
-
-  const token = cookiesStore.get("token")?.value;
-
-  if (!token) {
+  if (!session?.user?.id) {
     return null;
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    await connectToDB();
+    const user = await UserModel.findById(session.user.id)
+      .select("userName email emailVerified image")
+      .lean<LeanUserDoc | null>();
 
-    if (!isAuthTokenPayload(decoded)) {
+    if (!user) {
       return null;
     }
 
-    await connectToDB();
-
-    const user = await UserModel.findById(decoded.userId);
-
-    return user;
+    return {
+      _id: user._id.toString(),
+      userName: user.userName,
+      email: user.email,
+      emailVerified: Boolean(user.emailVerified),
+      image: user.image ?? null,
+    };
   } catch (err) {
-    console.log(err);
-
+    console.error("getUser error:", err);
     return null;
   }
 };

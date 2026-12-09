@@ -1,8 +1,20 @@
 import bcrypt from "bcryptjs";
 import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import GitHub from "next-auth/providers/github";
+import Google from "next-auth/providers/google";
 import { connectToDB } from "../db";
 import UserModel from "../models/UserModel";
+import {
+  AUTH_ROUTES,
+  OAUTH_PROVIDER,
+  OTP_ERROR_CODE,
+  SESSION_SEVEN_DAYS_MS,
+  SESSION_THIRTY_DAYS_MS,
+  SESSION_THIRTY_DAYS_SECONDS,
+  USERNAME_MIN_LENGTH,
+} from "../services/constants";
+import { isMongoDuplicateKeyError } from "../services/helper";
 import { loginSchema, verifyOtpSchema } from "../validations/authSchema";
 
 declare module "next-auth" {
@@ -20,30 +32,44 @@ declare module "next-auth" {
 }
 
 class OtpNotFoundError extends CredentialsSignin {
-  code = "otp_not_found";
+  code = OTP_ERROR_CODE.NOT_FOUND;
 }
 
 class OtpExpiredError extends CredentialsSignin {
-  code = "otp_expired";
+  code = OTP_ERROR_CODE.EXPIRED;
 }
 
 class OtpInvalidError extends CredentialsSignin {
-  code = "otp_invalid";
+  code = OTP_ERROR_CODE.INVALID;
 }
 
 const credentialsSchema = loginSchema;
 
-const THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30;
-const SEVEN_DAYS_MS = 1000 * 60 * 60 * 24 * 7;
-const THIRTY_DAYS_MS = 1000 * 60 * 60 * 24 * 30;
+function buildSafeOAuthUserName(
+  name: string | null | undefined,
+  email: string,
+): string {
+  const emailPrefix = email.split("@")[0]?.trim() || "user";
+  const candidate = name?.trim() || emailPrefix;
+
+  if (candidate.length >= USERNAME_MIN_LENGTH) {
+    return candidate;
+  }
+
+  if (emailPrefix.length >= USERNAME_MIN_LENGTH) {
+    return emailPrefix;
+  }
+
+  return candidate.padEnd(USERNAME_MIN_LENGTH, "_");
+}
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   session: {
     strategy: "jwt",
-    maxAge: THIRTY_DAYS_SECONDS,
+    maxAge: SESSION_THIRTY_DAYS_SECONDS,
   },
   pages: {
-    signIn: "/login",
+    signIn: AUTH_ROUTES.LOGIN,
   },
   providers: [
     // Credentials auth
@@ -87,6 +113,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           email: user.email,
         };
       },
+    }),
+
+    GitHub({
+      clientId: process.env.AUTH_GITHUB_ID,
+      clientSecret: process.env.AUTH_GITHUB_SECRET,
+    }),
+
+    Google({
+      clientId: process.env.AUTH_GOOGLE_ID,
+      clientSecret: process.env.AUTH_GOOGLE_SECRET,
     }),
 
     // OTP auth
@@ -139,12 +175,68 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
+    signIn: async ({ user, account }) => {
+      if (
+        account?.provider === OAUTH_PROVIDER.GITHUB ||
+        account?.provider === OAUTH_PROVIDER.GOOGLE
+      ) {
+        const normalizedEmail = user.email?.trim().toLowerCase();
+        if (!normalizedEmail) {
+          return false;
+        }
+
+        await connectToDB();
+
+        let dbUser = await UserModel.findOne({ email: normalizedEmail });
+
+        if (!dbUser) {
+          try {
+            dbUser = await UserModel.create({
+              userName: buildSafeOAuthUserName(user.name, normalizedEmail),
+              email: normalizedEmail,
+              image: user.image ?? null,
+              emailVerified: true,
+            });
+          } catch (error) {
+            if (!isMongoDuplicateKeyError(error)) {
+              throw error;
+            }
+            dbUser = await UserModel.findOne({ email: normalizedEmail });
+            if (!dbUser) {
+              throw error;
+            }
+          }
+        } else {
+          let needsSave = false;
+          if (!dbUser.emailVerified) {
+            dbUser.emailVerified = true;
+            needsSave = true;
+          }
+          if (!dbUser.image && user.image) {
+            dbUser.image = user.image;
+            needsSave = true;
+          }
+          if (needsSave) {
+            await dbUser.save();
+          }
+        }
+
+        user.id = dbUser._id.toString();
+        user.userName = dbUser.userName;
+        user.email = dbUser.email;
+        user.image = dbUser.image ?? user.image ?? null;
+      }
+
+      return true;
+    },
+    jwt: async ({ token, user }) => {
       if (user) {
         token.id = user.id;
         token.userName = user.userName ?? user.name ?? undefined;
+        token.picture = user.image ?? token.picture;
         token.sessionExpiresAt =
-          Date.now() + (user.rememberMe ? THIRTY_DAYS_MS : SEVEN_DAYS_MS);
+          Date.now() +
+          (user.rememberMe ? SESSION_THIRTY_DAYS_MS : SESSION_SEVEN_DAYS_MS);
       }
 
       if (
@@ -156,7 +248,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       return token;
     },
-    session({ session, token }) {
+    session: async ({ session, token }) => {
       if (session.user && typeof token.id === "string") {
         session.user.id = token.id;
         session.user.userName =
@@ -166,6 +258,25 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
 
       return session;
+    },
+    redirect: async ({ url, baseUrl }) => {
+      if (url.startsWith("/")) {
+        return url === AUTH_ROUTES.LOGIN ||
+          url.startsWith(`${AUTH_ROUTES.LOGIN}?`)
+          ? baseUrl
+          : `${baseUrl}${url}`;
+      }
+
+      try {
+        const parsedUrl = new URL(url);
+        if (parsedUrl.origin === baseUrl) {
+          return parsedUrl.pathname === AUTH_ROUTES.LOGIN ? baseUrl : url;
+        }
+      } catch {
+        return baseUrl;
+      }
+
+      return baseUrl;
     },
   },
 });
