@@ -2,32 +2,40 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Container } from "@/components/ui/container";
 
 const SUITE_ITEMS = ["جیرا", "کانفلوئنس", "لوم", "Rovo"];
 
 export function TeamworkCtaSection() {
   return (
-    <section className="py-16 md:py-24 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
-        <div className="rounded-3xl bg-blue-50/70 border border-blue-100 p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-4">
-            <span className="text-xs font-bold text-blue-600">مجموعه همکاری تیمی</span>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+    <section className="bg-white py-16 md:py-24">
+      <Container className="space-y-14">
+        <div className="grid grid-cols-1 items-center gap-8 rounded-3xl border border-blue-100 bg-blue-50/70 p-8 sm:p-12 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            <span className="text-xs font-bold text-blue-600">
+              مجموعه همکاری تیمی
+            </span>
+            <h2 className="text-2xl font-black text-slate-900 sm:text-3xl">
               جیرا با مستندات و ویدیو قدرتمندتر است
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              جیرا را با کانفلوئنس برای مستندسازی، لوم برای پیام‌های ویدیویی و Rovo برای کشف دانش تیمی ترکیب کنید.
+            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+              جیرا را با کانفلوئنس برای مستندسازی، لوم برای پیام‌های ویدیویی و
+              Rovo برای کشف دانش تیمی ترکیب کنید.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {SUITE_ITEMS.map((item) => (
-                <Badge key={item} variant="outline" className="bg-white px-3 py-1 text-xs">
+                <Badge
+                  key={item}
+                  variant="outline"
+                  className="bg-white px-3 py-1 text-xs"
+                >
                   {item}
                 </Badge>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:flex-col">
             <Button size="lg">امتحان رایگان همه ابزارها</Button>
             <Button variant="outline" size="lg">
               مشاهده تعرفه‌ها
@@ -35,16 +43,16 @@ export function TeamworkCtaSection() {
           </div>
         </div>
 
-        <div className="rounded-3xl bg-slate-950 text-white px-6 py-14 sm:p-16 text-center space-y-6">
-          <h2 className="text-2xl sm:text-4xl font-black">
+        <div className="space-y-6 rounded-3xl bg-slate-950 px-6 py-14 text-center text-white sm:p-16">
+          <h2 className="text-2xl font-black sm:text-4xl">
             با ایجنت‌های هوشمند در جیرا سریع‌تر محصول منتشر کنید
           </h2>
-          <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
+          <p className="mx-auto max-w-xl text-sm text-slate-300 sm:text-base">
             همین امروز رایگان شروع کنید — بدون نیاز به کارت اعتباری.
           </p>
           <Button size="lg">دریافت رایگان جیرا</Button>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }
