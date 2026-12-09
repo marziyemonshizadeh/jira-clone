@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { formatNumberWithCommas, NumericInput } from "@/lib/services/helper/helper";
+import { formatNumberWithCommas, NumericInput } from "@/lib/services/helper";
 
 // #region ---------- Types & Pure Helpers
 
