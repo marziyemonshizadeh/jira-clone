@@ -1,20 +1,23 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { cookies } from "next/headers";
+import { signOut } from "@/lib/auth/auth";
 import { connectToDB } from "@/lib/db";
 import {
-  LoginModelType,
-  loginSchema,
-  signupSchema,
+  AUTH_ROUTES,
+  OTP_EXPIRY_MS,
+  OTP_SALT_ROUNDS,
+  PASSWORD_SALT_ROUNDS,
+} from "@/lib/services/constants";
+import { isMongoDuplicateKeyError } from "@/lib/services/helper";
+import {
   sendOtpSchema,
-  verifyOtpSchema,
-  SendOtpType,
-  VerifyOtpType,
+  signupSchema,
+  type SendOtpType,
 } from "@/lib/validations/authSchema";
 import UserModel from "../models/UserModel";
-import { createToken } from "../utils/authUtility";
 
 export type SignupInput = {
   userName: string;
@@ -32,13 +35,7 @@ export type SignupFlattenedError = ReturnType<
   typeof z.flattenError<z.infer<typeof signupSchema>>
 >;
 
-export type LoginFlattenedError = ReturnType<
-  typeof z.flattenError<z.infer<typeof loginSchema>>
->;
-
-export type AuthActionResult<
-  TFlattened = SignupFlattenedError | LoginFlattenedError,
-> =
+export type AuthActionResult<TFlattened = SignupFlattenedError> =
   | {
       success: true;
       message?: string;
@@ -50,29 +47,9 @@ export type AuthActionResult<
       data?: AuthSafeData;
     };
 
-function isMongoDuplicateKeyError(error: unknown): error is { code: number } {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === 11000
-  );
-}
-
 export async function signupAction(
   rawInput: SignupInput,
 ): Promise<AuthActionResult<SignupFlattenedError>> {
-  // rawInput
-  // {
-  //   userName: 'monshizademarziye@gmail.com',
-  //   email: 'mo1nshizademarziye@gmail.com',
-  //   password: 'qazwsxedc',
-  //   confirmPassword: 'qazwsxedc'
-  // }
-
-  // parse =>{
-  // success: true,
-  // data: {}}
   const result = signupSchema.safeParse(rawInput);
 
   if (!result.success) {
@@ -103,23 +80,12 @@ export async function signupAction(
       };
     }
 
-    const hashedPassword = await bcrypt.hash(password, 12);
+    const hashedPassword = await bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
 
-    const user = await UserModel.create({
+    await UserModel.create({
       userName,
       email,
       password: hashedPassword,
-    });
-
-    const token = createToken(String(user._id));
-
-    console.log(token);
-
-    const cookiesStore = await cookies();
-    cookiesStore.set("token", token, {
-      path: "/",
-      httpOnly: true,
-      maxAge: 60 * 60 * 24 * 7,
     });
 
     return {
@@ -154,87 +120,23 @@ export async function signupAction(
   }
 }
 
-export async function loginAction(
-  rawInput: LoginModelType,
-): Promise<AuthActionResult<LoginFlattenedError>> {
-  const result = loginSchema.safeParse(rawInput);
-
-  if (!result.success) {
-    return {
-      success: false,
-      message: z.flattenError(result.error),
-      data: {
-        email: rawInput.email,
-      },
-    };
-  }
-
-  const { email, password, rememberMe } = result.data;
-
+export async function logout(): Promise<AuthActionResult> {
   try {
-    await connectToDB();
-
-    const existingUser = await UserModel.findOne({ email })
-      .select("+password")
-      .lean();
-
-    if (!existingUser || !existingUser.password) {
-      return {
-        success: false,
-        message: "ایمیل یا رمز عبور نادرست است.",
-        data: {
-          email,
-        },
-      };
-    }
-
-    const isPasswordValid = await bcrypt.compare(
-      password,
-      existingUser.password,
-    );
-    if (!isPasswordValid) {
-      return {
-        success: false,
-        message: "ایمیل یا رمز عبور نادرست است.",
-        data: {
-          email,
-        },
-      };
-    }
-
-    const token = createToken(String(existingUser._id));
-    const cookiesStore = await cookies();
-    const maxAge = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24 * 7;
-
-    cookiesStore.set("token", token, {
-      path: "/",
-      httpOnly: true,
-      maxAge,
-    });
+    await signOut({ redirect: false });
+    revalidatePath(AUTH_ROUTES.HOME, "layout");
 
     return {
       success: true,
-      message: "ورود با موفقیت انجام شد.",
-      data: {
-        email,
-      },
+      message: "با موفقیت از حساب کاربری خارج شدید.",
     };
   } catch (error) {
-    console.error("Login error:", error);
+    console.error("Logout error:", error);
+
     return {
       success: false,
-      message: "ورود انجام نشد. لطفاً دوباره تلاش کنید.",
-      data: {
-        email,
-      },
+      message: "خروج از حساب کاربری انجام نشد. لطفاً دوباره تلاش کنید.",
     };
   }
-}
-
-export async function logout() {
-  const cookiesStore = await cookies();
-
-  cookiesStore.delete("token");
 }
 
 export async function sendOtpAction(
@@ -264,11 +166,10 @@ export async function sendOtpAction(
       };
     }
 
-    // Generate 6 digit numeric code
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes validity
+    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
 
-    const hashedOtp = await bcrypt.hash(generatedOtp, 10);
+    const hashedOtp = await bcrypt.hash(generatedOtp, OTP_SALT_ROUNDS);
 
     user.otp = {
       code: hashedOtp,
@@ -276,7 +177,6 @@ export async function sendOtpAction(
     };
     await user.save();
 
-    // Log the OTP for local dev/testing
     console.log(`[AUTH OTP] Code for ${email} is: ${generatedOtp}`);
 
     return {
@@ -289,85 +189,6 @@ export async function sendOtpAction(
     return {
       success: false,
       message: "خطایی در ارسال کد تایید رخ داد. لطفاً مجدداً تلاش کنید.",
-      data: { email },
-    };
-  }
-}
-
-export async function verifyEmailOtpAction(
-  rawInput: VerifyOtpType,
-): Promise<AuthActionResult> {
-  const result = verifyOtpSchema.safeParse(rawInput);
-
-  if (!result.success) {
-    return {
-      success: false,
-      message: "کد تایید یا ایمیل نامعتبر است.",
-      data: { email: rawInput.email },
-    };
-  }
-
-  const { email, otp } = result.data;
-
-  try {
-    await connectToDB();
-
-    const user = await UserModel.findOne({ email })
-      .select("+otp.code +otp.expiresAt")
-      .exec();
-
-    if (!user || !user.otp || !user.otp.code) {
-      return {
-        success: false,
-        message:
-          "کد تاییدی یافت نشد یا منقضی شده است. لطفاً درخواست مجدد دهید.",
-        data: { email },
-      };
-    }
-
-    if (new Date() > new Date(user.otp.expiresAt)) {
-      return {
-        success: false,
-        message: "کد تایید منقضی شده است. لطفاً کد جدید دریافت کنید.",
-        data: { email },
-      };
-    }
-
-    const isValidOtp = await bcrypt.compare(otp, user.otp.code);
-    if (!isValidOtp) {
-      return {
-        success: false,
-        message: "کد تایید وارد شده اشتباه است.",
-        data: { email },
-      };
-    }
-
-    user.emailVerified = true;
-    user.otp = undefined;
-    await user.save();
-
-    const token = createToken(String(user._id));
-    const cookiesStore = await cookies();
-
-    cookiesStore.set("token", token, {
-      path: "/",
-      httpOnly: true,
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
-
-    return {
-      success: true,
-      message: "ایمیل با موفقیت تایید شد و ورود انجام شد.",
-      data: {
-        userName: user.userName,
-        email: user.email,
-      },
-    };
-  } catch (error) {
-    console.error("verifyEmailOtpAction error:", error);
-    return {
-      success: false,
-      message: "خطایی در تایید کد رخ داد. لطفاً مجدداً تلاش کنید.",
       data: { email },
     };
   }

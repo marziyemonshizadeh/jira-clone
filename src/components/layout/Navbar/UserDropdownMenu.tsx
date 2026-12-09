@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import { LogOut, Moon, UserCircle } from "lucide-react";
 
 import { logout } from "@/lib/actions/authAction";
+import { DEFAULT_USER_AVATAR } from "@/lib/services/constants";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -54,7 +55,7 @@ export function UserDropdownMenu({ user, trigger }: UserDropdownMenuProps) {
 
   const displayName = user.userName?.trim() || "کاربر";
   const displayEmail = user.email;
-  const avatarSrc = user.image || "/blank.png";
+  const avatarSrc = user.image || DEFAULT_USER_AVATAR;
   const fallbackInitial = displayName.charAt(0).toUpperCase();
   const isProfileActive = pathname === "/profile";
 
