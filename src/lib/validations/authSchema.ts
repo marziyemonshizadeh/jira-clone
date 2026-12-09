@@ -1,11 +1,18 @@
 import { z } from "zod";
+import {
+  OTP_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  USERNAME_MIN_LENGTH,
+} from "../services/constants";
 
 export const signupSchema = z
   .object({
     userName: z
       .string()
       .trim()
-      .min(3, { error: "نام باید حداقل 3 کاراکتر داشته باشد" }),
+      .min(USERNAME_MIN_LENGTH, {
+        error: `نام باید حداقل ${USERNAME_MIN_LENGTH} کاراکتر داشته باشد`,
+      }),
 
     email: z
       .email({ error: "لطفا ایمیل را وارد کنید." })
@@ -13,9 +20,9 @@ export const signupSchema = z
       .toLowerCase()
       .min(1, { error: "لطفا ایمیل را وارد کنید." }),
 
-    password: z
-      .string()
-      .min(8, { error: "گذرواژه باید حداقل 8 کاراکتر داشته باشد" }),
+    password: z.string().min(PASSWORD_MIN_LENGTH, {
+      error: `گذرواژه باید حداقل ${PASSWORD_MIN_LENGTH} کاراکتر داشته باشد`,
+    }),
 
     confirmPassword: z.string(),
   })
@@ -27,12 +34,11 @@ export const signupSchema = z
 export const loginSchema = z.object({
   email: z.email("لطفاً یک ایمیل معتبر وارد کنید.").trim(),
   password: z.string().min(1, "وارد کردن رمز عبور الزامی است."),
-  rememberMe: z.boolean(),
 });
 
 export const verifyOtpSchema = z.object({
   email: z.email("لطفاً یک ایمیل معتبر وارد کنید.").trim().toLowerCase(),
-  otp: z.string().length(6, "کد تایید باید ۶ رقم باشد."),
+  otp: z.string().length(OTP_LENGTH, `کد تایید باید ${OTP_LENGTH} رقم باشد.`),
 });
 
 export const sendOtpSchema = z.object({
