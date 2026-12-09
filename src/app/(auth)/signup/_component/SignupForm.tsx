@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormInput } from "@/components/common/Inputs/CustomInput";
 import { signupAction, SignupInput } from "@/lib/actions/authAction";
 import { signupSchema } from "@/lib/validations/authSchema";
 import { SignUpModel } from "./signUpModel";
-import { getSafeContinueUrl } from "@/lib/services/helper/helper";
+import { getSafeContinueUrl } from "@/lib/services/helper";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -66,6 +67,18 @@ export default function SignupForm() {
           });
         }
 
+        return;
+      }
+
+      const signInResult = await signIn("credentials", {
+        email: data.email.trim().toLowerCase(),
+        password: data.password,
+        rememberMe: false,
+        redirect: false,
+      });
+
+      if (!signInResult || signInResult.error) {
+        router.push(`/login${linkQuery}`);
         return;
       }
 
