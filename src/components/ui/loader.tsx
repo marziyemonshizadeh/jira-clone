@@ -272,7 +272,7 @@ export const Loader: React.FC<LoaderProps> = ({
         <div
           className={`relative overflow-hidden bg-zinc-100 dark:bg-zinc-900 rounded border border-zinc-200/50 dark:border-zinc-800/50 ${containerSize} ${className}`}
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-zinc-200 dark:via-zinc-800 to-transparent animate-loader-shimmer -translate-x-full rtl:translate-x-full" />
+          <div className="absolute inset-0 bg-linear-to-r from-transparent via-zinc-200 dark:via-zinc-800 to-transparent animate-loader-shimmer -translate-x-full rtl:translate-x-full" />
         </div>
       );
       break;
@@ -292,10 +292,10 @@ export const Loader: React.FC<LoaderProps> = ({
           className={`${containerSize} border-2 border-zinc-300 dark:border-zinc-700 rounded-full relative ${className}`}
         >
           <div
-            className="absolute top-1/2 start-1/2 w-[40%] h-0.5 bg-zinc-900 dark:bg-zinc-50 origin-start -rotate-90 animate-[spin_2s_linear_infinite]"
+            className="absolute top-1/2 inset-s-1/2 w-[40%] h-0.5 bg-zinc-900 dark:bg-zinc-50 origin-start -rotate-90 animate-[spin_2s_linear_infinite]"
             style={{ backgroundColor: color }}
           />
-          <div className="absolute top-1/2 start-1/2 w-[30%] h-0.5 bg-zinc-500 origin-start -rotate-90 animate-[spin_8s_linear_infinite]" />
+          <div className="absolute top-1/2 inset-s-1/2 w-[30%] h-0.5 bg-zinc-500 origin-start -rotate-90 animate-[spin_8s_linear_infinite]" />
         </div>
       );
       break;
@@ -405,7 +405,7 @@ export const Loader: React.FC<LoaderProps> = ({
     case "text-shimmer":
       content = (
         <div
-          className={`text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-zinc-400 via-zinc-900 dark:via-zinc-100 to-zinc-400 bg-[length:200%_auto] animate-[loader-shimmer_2s_linear_infinite] ${className}`}
+          className={`text-xl font-bold bg-clip-text text-transparent bg-linear-to-r from-zinc-400 via-zinc-900 dark:via-zinc-100 to-zinc-400 bg-size-[200%_auto] animate-[loader-shimmer_2s_linear_infinite] ${className}`}
         >
           Loading...
         </div>
@@ -885,7 +885,7 @@ export const Loader: React.FC<LoaderProps> = ({
               }}
             >
               <div
-                className="absolute top-1/2 start-1/2 w-full h-2/5 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-full border border-zinc-900/40 dark:border-zinc-50/40"
+                className="absolute top-1/2 inset-s-1/2 w-full h-2/5 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 rounded-full border border-zinc-900/40 dark:border-zinc-50/40"
                 style={color ? { borderColor: `${color}66` } : undefined}
               />
               <div
@@ -964,8 +964,8 @@ export const Loader: React.FC<LoaderProps> = ({
             className="absolute rounded-full border border-zinc-900/15 dark:border-zinc-50/15"
             style={{ inset: "42%" }}
           />
-          <div className="absolute top-1/2 start-0 end-0 h-px bg-zinc-900/15 dark:bg-zinc-50/15" />
-          <div className="absolute top-0 bottom-0 start-1/2 w-px bg-zinc-900/15 dark:bg-zinc-50/15" />
+          <div className="absolute top-1/2 inset-s-0 inset-e-0 h-px bg-zinc-900/15 dark:bg-zinc-50/15" />
+          <div className="absolute top-0 bottom-0 inset-s-1/2 w-px bg-zinc-900/15 dark:bg-zinc-50/15" />
           <div
             className="absolute inset-0 rounded-full"
             style={{
