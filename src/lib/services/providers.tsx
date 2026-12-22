@@ -10,8 +10,10 @@ export function Providers({ children }: { children: ReactNode }) {
     <SessionProvider>
       <ThemeProvider
         attribute="class"
+        storageKey="theme-mode"
         defaultTheme="light"
-        enableSystem={false}
+        enableSystem
+        disableTransitionOnChange
       >
         {children}
       </ThemeProvider>
