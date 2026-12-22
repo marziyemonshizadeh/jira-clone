@@ -5,20 +5,23 @@ import { Container } from "@/components/ui/container";
 import { getUser } from "@/lib/utils/authUtility";
 import { MobileNavMenu } from "./MobileNavMenu";
 import { UserDropdownMenu } from "./UserDropdownMenu";
+import { ThemeSwitcher } from "@/components/theme-switcher";
+import { Fragment } from "react";
 
 export async function Navbar() {
   const user = await getUser();
-
+  console.log("user", user);
+  
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+    <header className="border-border bg-background/95 sticky top-0 z-50 border-b backdrop-blur-md">
       <nav>
         <Container className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-8">
             <Link href="/" className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 font-black text-white">
+              <span className="bg-brand text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg font-black">
                 J
               </span>
-              <span className="text-xl font-extrabold text-slate-900">
+              <span className="text-foreground text-xl font-extrabold">
                 جیرا
               </span>
             </Link>
@@ -42,7 +45,10 @@ export async function Navbar() {
 
           <div className="flex items-center gap-2.5">
             {user ? (
-              <UserDropdownMenu user={user} />
+              <Fragment>
+                <ThemeSwitcher />
+                <UserDropdownMenu user={user} />
+              </Fragment>
             ) : (
               <div className="hidden items-center gap-2 md:flex">
                 <Link
