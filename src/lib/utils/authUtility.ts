@@ -1,3 +1,5 @@
+import jwt from "jsonwebtoken";
+
 import { auth } from "@/lib/auth/auth";
 import { connectToDB } from "../db";
 import UserModel from "../models/UserModel";
@@ -46,4 +48,22 @@ export const getUser = async (): Promise<AuthUser | null> => {
     console.error("getUser error:", err);
     return null;
   }
+};
+
+export const createToken = (userId: string): string => {
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!jwtSecret) {
+    throw new Error("JWT_SECRET environment variable is not configured.");
+  }
+
+  return jwt.sign(
+    {
+      userId,
+    },
+    jwtSecret,
+    {
+      expiresIn: "7d",
+    },
+  );
 };
