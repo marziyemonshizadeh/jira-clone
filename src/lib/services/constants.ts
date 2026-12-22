@@ -23,13 +23,14 @@ export const AUTH_ROUTES = {
   RESET_PASSWORD: "/reset-password",
 } as const;
 
-export const OAUTH_PROVIDERS = ["google", "github"] as const;
+export const OAUTH_PROVIDERS = ["google", "github","gitlab"] as const;
 export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
 
 export const OAUTH_PROVIDER = {
   GOOGLE: "google",
   GITHUB: "github",
-} as const satisfies Record<"GOOGLE" | "GITHUB", OAuthProvider>;
+  GITLAB: "gitlab",
+} as const satisfies Record<"GOOGLE" | "GITHUB"| "GITLAB", OAuthProvider>;
 
 export const SESSION_THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30;
 export const SESSION_SEVEN_DAYS_MS = 1000 * 60 * 60 * 24 * 7;
@@ -57,6 +58,27 @@ export const OTP_ERROR_MESSAGES: Record<string, string> = {
     "کد تایید منقضی شده است. لطفاً کد جدید دریافت کنید.",
   [OTP_ERROR_CODE.INVALID]: "کد تایید وارد شده اشتباه است.",
 };
+
+
+export const PRIORITY_DATA = [
+  {
+    value: 1,
+    label: "نرمال",
+    color: "warning" as const,
+  },
+  {
+    value: 2,
+    label: "زیاد",
+    color: "success" as const,
+  },
+  {
+    value: 3,
+    label: "فوری",
+    color: "destructive" as const,
+  },
+];
+
+
 
 export const MONGO_DUPLICATE_KEY_ERROR_CODE = 11000;
 
