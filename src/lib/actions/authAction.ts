@@ -18,6 +18,8 @@ import {
   type SendOtpType,
 } from "@/lib/validations/authSchema";
 import UserModel from "../models/UserModel";
+import { createToken } from "../utils/authUtility";
+import { cookies } from "next/headers";
 
 export type SignupInput = {
   userName: string;
@@ -51,11 +53,12 @@ export async function signupAction(
   rawInput: SignupInput,
 ): Promise<AuthActionResult<SignupFlattenedError>> {
   const result = signupSchema.safeParse(rawInput);
-
   if (!result.success) {
     return {
       success: false,
-      message: z.flattenError(result.error),
+      message:
+        z.flattenError(result.error) ||
+        "خطایی در سمت سرور رخ داده است لطفا دوباره امتحان کنید",
       data: {
         userName: rawInput.userName,
         email: rawInput.email,
@@ -72,7 +75,8 @@ export async function signupAction(
     if (existingUser) {
       return {
         success: false,
-        message: "این ایمیل قبلاً ثبت شده است.",
+        message:
+          "این ایمیل قبلاً ثبت شده است برای ورود به سایت لطفا لاگین کنید..",
         data: {
           userName,
           email,
@@ -81,11 +85,24 @@ export async function signupAction(
     }
 
     const hashedPassword = await bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
+    const usersCount = await UserModel.countDocuments();
+    const role = usersCount === 0 ? "Adminstrator" : "user";
 
-    await UserModel.create({
+    const user = await UserModel.create({
       userName,
       email,
       password: hashedPassword,
+      role,
+    });
+
+    const token = createToken(user._id.toString());
+
+    const cookiesStore = await cookies();
+
+    cookiesStore.set("token", token, {
+      path: "/",
+      httpOnly: true,
+      maxAge: 60 * 60 * 24 * 7,
     });
 
     return {
