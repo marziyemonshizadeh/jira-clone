@@ -4,7 +4,9 @@ import { useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { LogOut, Moon, UserCircle } from "lucide-react";
+import { LogOut, Palette, UserCircle } from "lucide-react";
+
+import { COLOR_THEMES, useColorTheme } from "@/components/theme-switcher";
 
 import { logout } from "@/lib/actions/authAction";
 import { DEFAULT_USER_AVATAR } from "@/lib/services/constants";
@@ -22,12 +24,19 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Switch } from "@/components/ui/switch";
 
 export interface UserDropdownUser {
   _id?: string;
@@ -43,6 +52,7 @@ export interface UserDropdownMenuProps {
 
 export function UserDropdownMenu({ user, trigger }: UserDropdownMenuProps) {
   const { resolvedTheme, setTheme } = useTheme();
+  const { colorTheme, currentTheme, setColorTheme } = useColorTheme();
   const pathname = usePathname();
   const router = useRouter();
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
@@ -59,8 +69,10 @@ export function UserDropdownMenu({ user, trigger }: UserDropdownMenuProps) {
   const fallbackInitial = displayName.charAt(0).toUpperCase();
   const isProfileActive = pathname === "/profile";
 
-  const handleThemeToggle = (checked: boolean) => {
-    setTheme(checked ? "dark" : "light");
+  const isDarkmode = resolvedTheme === "dark";
+
+  const handleDarkmodeToggle = () => {
+    setTheme(isDarkmode ? "light" : "dark");
   };
 
   const handleConfirmLogout = () => {
@@ -101,7 +113,7 @@ export function UserDropdownMenu({ user, trigger }: UserDropdownMenuProps) {
   };
 
   const defaultTrigger = (
-    <Avatar className="size-9 border-2 border-blue-500 p-0.5">
+    <Avatar className="border-brand size-9 border-2 p-0.5">
       <AvatarImage src={avatarSrc} alt={displayName} />
       <AvatarFallback>{fallbackInitial}</AvatarFallback>
     </Avatar>
@@ -124,7 +136,7 @@ export function UserDropdownMenu({ user, trigger }: UserDropdownMenuProps) {
           dir="rtl"
         >
           <div className="flex items-center gap-2.5 p-3">
-            <Avatar className="size-9 shrink-0 border-2 border-blue-500 p-0.5">
+            <Avatar className="border-brand size-9 shrink-0 border-2 p-0.5">
               <AvatarImage src={avatarSrc} alt={displayName} />
               <AvatarFallback>{fallbackInitial}</AvatarFallback>
             </Avatar>
@@ -136,13 +148,15 @@ export function UserDropdownMenu({ user, trigger }: UserDropdownMenuProps) {
               >
                 {displayName}
               </Link>
-              <a
-                href={`mailto:${displayEmail}`}
-                dir="ltr"
-                className="text-muted-foreground hover:text-primary truncate text-right text-xs"
-              >
-                {displayEmail}
-              </a>
+              {displayEmail && (
+                <a
+                  href={`mailto:${displayEmail}`}
+                  dir="ltr"
+                  className="text-muted-foreground hover:text-primary truncate text-right text-xs"
+                >
+                  {displayEmail}
+                </a>
+              )}
             </div>
           </div>
 
@@ -166,7 +180,7 @@ export function UserDropdownMenu({ user, trigger }: UserDropdownMenuProps) {
             />
             پروفایل من
           </DropdownMenuItem>
-
+          <DropdownMenuSeparator className="h-0 border-t border-dashed bg-transparent" />
           <DropdownMenuItem
             render={
               <Link
@@ -183,24 +197,90 @@ export function UserDropdownMenu({ user, trigger }: UserDropdownMenuProps) {
               aria-hidden="true"
               className={cn(isProfileActive && "text-primary")}
             />
-            boardهای من
+            بردهای من
           </DropdownMenuItem>
 
-          <DropdownMenuItem
-            className="flex items-center gap-2"
-            closeOnClick={false}
-          >
-            <Moon aria-hidden="true" />
-            <div className="flex grow items-center justify-between gap-2">
-              <span>تغییر تم</span>
-              <Switch
-                size="sm"
-                aria-label="تغییر تم"
-                checked={resolvedTheme === "dark"}
-                onCheckedChange={handleThemeToggle}
+          {/* <DropdownMenuItem
+            render={
+              <Link
+                href="/dashboard/boards"
+                aria-current={isProfileActive ? "page" : undefined}
               />
-            </div>
-          </DropdownMenuItem>
+            }
+            className={cn(
+              "flex cursor-pointer items-center gap-2",
+              isProfileActive && "text-primary focus:text-primary",
+            )}
+          >
+            <UserCircle
+              aria-hidden="true"
+              className={cn(isProfileActive && "text-primary")}
+            />
+            لایسنس های من
+          </DropdownMenuItem> */}
+
+         <DropdownMenuSeparator className="h-0 border-t border-dashed bg-transparent" />
+
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger
+              className="my-2"
+              aria-label={`رنگ‌بندی محیط، تم فعلی: ${currentTheme.label}`}
+            >
+              <Palette className="text-primary" aria-hidden="true" />
+              <span>رنگ‌بندی محیط</span>
+              <span
+                data-theme={colorTheme}
+                className="border-border ms-auto size-3 shrink-0 rounded-full border bg-[var(--theme-swatch)]"
+                aria-hidden="true"
+              />
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>انتخاب رنگ‌بندی</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup
+                  aria-label="رنگ‌بندی محیط"
+                  value={colorTheme}
+                  onValueChange={(value) => {
+                    const selected = COLOR_THEMES.find(
+                      (item) => item.id === value,
+                    );
+                    if (selected) {
+                      setColorTheme(selected.id);
+                    }
+                  }}
+                >
+                  {COLOR_THEMES.map((item) => (
+                    <DropdownMenuRadioItem key={item.id} value={item.id}>
+                      <span
+                        data-theme={item.id}
+                        className="border-border size-5 shrink-0 rounded-full border bg-[var(--theme-swatch)]"
+                        aria-hidden="true"
+                      />
+                      <span className="flex flex-1 items-center justify-between gap-3">
+                        <span>{item.label}</span>
+                        <span
+                          dir="ltr"
+                          className="text-muted-foreground text-xs"
+                        >
+                          {item.name}
+                        </span>
+                      </span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+
+          <DropdownMenuSeparator className="h-0 border-t border-dashed bg-transparent" />
+
+          <DropdownMenuCheckboxItem
+            checked={isDarkmode}
+            onCheckedChange={handleDarkmodeToggle}
+          >
+            حالت تاریک
+          </DropdownMenuCheckboxItem>
 
           <DropdownMenuSeparator className="my-2" />
 
