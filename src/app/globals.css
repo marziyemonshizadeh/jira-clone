@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./styles/themes.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -66,26 +67,28 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
   @keyframes snake {
-  0%, 100% {
-    clip-path: inset(0 0 95% 0);
+    0%, 100% {
+      clip-path: inset(0 0 95% 0);
     }
-  25% {
-    clip-path: inset(0 95% 0 0);
+    25% {
+      clip-path: inset(0 95% 0 0);
     }
-  50% {
-    clip-path: inset(95% 0 0 0);
+    50% {
+      clip-path: inset(95% 0 0 0);
     }
-  75% {
-    clip-path: inset(0 0 0 95%);
+    75% {
+      clip-path: inset(0 0 0 95%);
     }
   }
+
   @keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
+    0% {
+      transform: translateX(-100%);
     }
-  100% {
-    transform: translateX(100%);
+    100% {
+      transform: translateX(100%);
     }
   }
 }
@@ -93,93 +96,88 @@
 :root {
   --radius: 0.5rem;
 
-  /* Atlassian Light Surface & Text */
+  /* غالب سفید برای لایت مود */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.285 0.055 256); /* #172B4D */
-  --surface-sunken: oklch(0.968 0.004 248); /* #F4F5F7 */
+  --foreground: oklch(0.285 0.055 256);
+  --surface-sunken: var(--surface-tint-light);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.285 0.055 256);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.285 0.055 256);
 
-  /* Atlassian Blue (#0052CC) */
-  --primary: oklch(0.468 0.205 260);
+  /* رنگ اصلی قابل تغییر با data-theme */
+  --primary: var(--primary-light);
   --primary-foreground: oklch(0.99 0 0);
-  --brand: oklch(0.468 0.205 260);
-  --brand-hover: oklch(0.415 0.195 260); /* #0747A6 */
-  --brand-subtle: oklch(0.945 0.032 255); /* #E9F2FF */
+  --brand: var(--primary-light);
+  --brand-hover: var(--primary-hover-light);
+  --brand-subtle: var(--brand-subtle-light);
 
-  /* Neutral Surfaces */
-  --secondary: oklch(0.965 0.005 250); /* #F4F5F7 */
+  /* سطوح خنثی و ته‌رنگ ملایم تم */
+  --secondary: var(--surface-tint-light);
   --secondary-foreground: oklch(0.285 0.055 256);
-  --muted: oklch(0.965 0.005 250);
-  --muted-foreground: oklch(0.51 0.025 254); /* #626F86 */
-  --accent: oklch(0.945 0.032 255);
-  --accent-foreground: oklch(0.415 0.195 260);
+  --muted: var(--surface-tint-light);
+  --muted-foreground: oklch(0.51 0.025 254);
+  --accent: var(--brand-subtle-light);
+  --accent-foreground: var(--primary-hover-light);
 
   /* Borders & Inputs */
-  --border: oklch(0.905 0.008 255); /* #DFE1E6 */
+  --border: oklch(0.905 0.008 255);
   --input: oklch(0.875 0.01 255);
-  --ring: oklch(0.55 0.2 258);
+  --ring: var(--primary-light);
 
-  /* Semantic Status */
-  --destructive: oklch(0.545 0.215 27); /* #CA3521 */
-  --success: oklch(0.56 0.155 154); /* #1F845A */
-  --success-subtle: oklch(0.95 0.04 154); /* #DCFFF1 */
-  --warning: oklch(0.73 0.165 72); /* #E56910 / Amber */
-  --warning-subtle: oklch(0.96 0.045 82); /* #FFF7D6 */
+  /* Semantic Status (ثابت در همه تم‌ها) */
+  --destructive: oklch(0.545 0.215 27);
+  --success: oklch(0.56 0.155 154);
+  --success-subtle: oklch(0.95 0.04 154);
+  --warning: oklch(0.73 0.165 72);
+  --warning-subtle: oklch(0.96 0.045 82);
   --info: oklch(0.52 0.175 255);
   --info-subtle: oklch(0.945 0.032 255);
 
-  /* Charts (Blue, Teal, Purple, Amber, Green) */
-  --chart-1: oklch(0.52 0.2 260);
+  /* Charts */
+  --chart-1: var(--primary-light);
   --chart-2: oklch(0.62 0.14 185);
   --chart-3: oklch(0.55 0.19 295);
   --chart-4: oklch(0.74 0.16 75);
   --chart-5: oklch(0.58 0.16 152);
 
-  /* Jira Sidebar */
-  --sidebar: oklch(0.978 0.003 250); /* #F7F8F9 */
+  /* Sidebar روشن در حالت غالب سفید */
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.285 0.055 256);
-  --sidebar-primary: oklch(0.468 0.205 260);
+  --sidebar-primary: var(--primary-light);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.945 0.032 255);
-  --sidebar-accent-foreground: oklch(0.415 0.195 260);
+  --sidebar-accent: var(--brand-subtle-light);
+  --sidebar-accent-foreground: var(--primary-hover-light);
   --sidebar-border: oklch(0.905 0.008 255);
-  --sidebar-ring: oklch(0.55 0.2 258);
+  --sidebar-ring: var(--primary-light);
 }
 
 .dark {
-  /* Atlassian Dark Surface & Text */
-  --background: oklch(0.235 0.012 252); /* #1D2125 */
-  --foreground: oklch(0.91 0.012 248); /* #DEE4EA */
-  --surface-sunken: oklch(0.195 0.012 252); /* #161A1D */
-  --card: oklch(0.268 0.013 252); /* #22272B */
+  --background: oklch(0.235 0.012 252);
+  --foreground: oklch(0.91 0.012 248);
+  --surface-sunken: oklch(0.195 0.012 252);
+  --card: oklch(0.268 0.013 252);
   --card-foreground: oklch(0.91 0.012 248);
-  --popover: oklch(0.295 0.014 252); /* #282E33 */
+  --popover: oklch(0.295 0.014 252);
   --popover-foreground: oklch(0.91 0.012 248);
 
-  /* Atlassian Dark Blue (#579DFF) */
-  --primary: oklch(0.7 0.16 254);
+  --primary: var(--primary-dark);
   --primary-foreground: oklch(0.195 0.012 252);
-  --brand: oklch(0.7 0.16 254);
-  --brand-hover: oklch(0.77 0.14 254);
-  --brand-subtle: oklch(0.32 0.065 255);
+  --brand: var(--primary-dark);
+  --brand-hover: var(--primary-hover-dark);
+  --brand-subtle: var(--brand-subtle-dark);
 
-  /* Neutral Surfaces */
-  --secondary: oklch(0.315 0.015 252);
+  --secondary: var(--surface-tint-dark);
   --secondary-foreground: oklch(0.91 0.012 248);
-  --muted: oklch(0.305 0.014 252);
-  --muted-foreground: oklch(0.68 0.02 248); /* #8C9BAB */
-  --accent: oklch(0.32 0.065 255);
-  --accent-foreground: oklch(0.82 0.12 254);
+  --muted: var(--surface-tint-dark);
+  --muted-foreground: oklch(0.68 0.02 248);
+  --accent: var(--brand-subtle-dark);
+  --accent-foreground: var(--primary-hover-dark);
 
-  /* Borders & Inputs */
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.7 0.16 254);
+  --ring: var(--primary-dark);
 
-  /* Semantic Status */
   --destructive: oklch(0.67 0.19 24);
   --success: oklch(0.68 0.15 156);
   --success-subtle: oklch(0.3 0.06 156);
@@ -188,22 +186,20 @@
   --info: oklch(0.7 0.16 254);
   --info-subtle: oklch(0.32 0.065 255);
 
-  /* Charts */
-  --chart-1: oklch(0.7 0.16 254);
+  --chart-1: var(--primary-dark);
   --chart-2: oklch(0.72 0.14 185);
   --chart-3: oklch(0.7 0.17 295);
   --chart-4: oklch(0.78 0.15 75);
   --chart-5: oklch(0.68 0.15 156);
 
-  /* Jira Sidebar */
-  --sidebar: oklch(0.215 0.012 252);
+  --sidebar: var(--surface-tint-dark);
   --sidebar-foreground: oklch(0.91 0.012 248);
-  --sidebar-primary: oklch(0.7 0.16 254);
+  --sidebar-primary: var(--primary-dark);
   --sidebar-primary-foreground: oklch(0.195 0.012 252);
-  --sidebar-accent: oklch(0.32 0.065 255);
-  --sidebar-accent-foreground: oklch(0.82 0.12 254);
+  --sidebar-accent: var(--brand-subtle-dark);
+  --sidebar-accent-foreground: var(--primary-hover-dark);
   --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.7 0.16 254);
+  --sidebar-ring: var(--primary-dark);
 }
 
 @layer base {
@@ -219,9 +215,9 @@
 }
 
 @utility animate-snake {
-    animation: snake 2s linear infinite;
+  animation: snake 2s linear infinite;
 }
 
 @utility animate-shimmer {
-    animation: shimmer 2s infinite;
+  animation: shimmer 2s infinite;
 }

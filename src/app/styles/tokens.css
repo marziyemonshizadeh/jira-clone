@@ -1,0 +1,86 @@
+@layer base {
+  :root {
+    --font-sans: var(--font-vazirmatn), "Vazirmatn Variable", "Tahoma", sans-serif;
+    --radius: 0.5rem;
+
+    --primary: var(--primary-light);
+    --primary-foreground: var(--primary-foreground-light);
+
+    /* غالب سفید برای لایت مود */
+    --background: hsl(0 0% 100%);
+    --foreground: hsl(222 24% 12%);
+    --card: hsl(0 0% 100%);
+    --card-foreground: var(--foreground);
+    --popover: hsl(0 0% 100%);
+    --popover-foreground: var(--foreground);
+
+    --muted: var(--surface-tint-light);
+    --muted-foreground: hsl(220 10% 42%);
+    --secondary: var(--muted);
+    --secondary-foreground: var(--foreground);
+    --accent: var(--accent-light);
+    --accent-foreground: var(--foreground);
+
+    --border: hsl(220 14% 90%);
+    --input: hsl(220 12% 72%);
+    --ring: var(--primary);
+
+    --destructive: hsl(0 72% 45%);
+    --destructive-foreground: hsl(0 0% 100%);
+    --success: hsl(145 75% 27%);
+    --warning: hsl(38 92% 30%);
+    --info: hsl(217 82% 45%);
+    --overlay: hsl(0 0% 0%);
+
+    /* سایدبار روشن در حالت غالب سفید */
+    --sidebar-background: hsl(0 0% 100%);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-muted-foreground: var(--muted-foreground);
+    --sidebar-accent: var(--accent-light);
+    --sidebar-border: var(--border);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+
+    --chart-1: var(--primary);
+    --chart-2: var(--chart-2-light);
+    --chart-3: var(--chart-3-light);
+    --chart-4: var(--chart-4-light);
+    --chart-label: hsl(0 0% 100%);
+    color-scheme: light;
+  }
+
+  :root.dark {
+    --primary: var(--primary-dark);
+    --primary-foreground: var(--primary-foreground-dark);
+
+    --background: hsl(224 18% 8%);
+    --foreground: hsl(210 20% 96%);
+    --card: hsl(224 16% 11%);
+    --popover: hsl(224 16% 13%);
+    --muted: hsl(224 14% 16%);
+    --muted-foreground: hsl(215 14% 68%);
+    --accent: var(--accent-dark);
+    --border: hsl(224 12% 22%);
+    --input: hsl(224 12% 38%);
+
+    --destructive: hsl(0 85% 72%);
+    --destructive-foreground: hsl(0 60% 12%);
+    --success: hsl(145 60% 65%);
+    --warning: hsl(43 96% 68%);
+    --info: hsl(213 94% 73%);
+
+    --sidebar-background: hsl(var(--surface-hue) 18% 9%);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-muted-foreground: var(--muted-foreground);
+    --sidebar-accent: var(--accent-dark);
+    --sidebar-border: hsl(var(--surface-hue) 14% 22%);
+    --sidebar-primary: var(--primary-dark);
+    --sidebar-primary-foreground: var(--primary-foreground-dark);
+
+    --chart-2: var(--chart-2-dark);
+    --chart-3: var(--chart-3-dark);
+    --chart-4: var(--chart-4-dark);
+    --chart-label: var(--background);
+    color-scheme: dark;
+  }
+}
