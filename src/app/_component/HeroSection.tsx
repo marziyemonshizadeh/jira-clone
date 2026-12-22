@@ -30,7 +30,7 @@ export function HeroSection() {
 
             <h1 className="text-3xl leading-[1.2] font-black text-slate-900 sm:text-5xl lg:text-[52px]">
               برنامه‌ها را به وظایف{" "}
-              <span className="text-blue-600">آماده برای ایجنت</span> تبدیل کنید
+              <span className="text-brand">آماده برای ایجنت</span> تبدیل کنید
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
@@ -75,7 +75,7 @@ export function HeroSection() {
               <Card className="border-0 shadow-lg">
                 <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                    <div className="bg-brand-subtle text-brand flex h-9 w-9 items-center justify-center rounded-lg">
                       <Bot className="h-5 w-5" />
                     </div>
                     <div>

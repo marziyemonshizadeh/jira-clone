@@ -23,7 +23,7 @@ export function SocialProofSection() {
           {STATS.map((stat) => (
             <Card key={stat.label} className="bg-slate-50/70">
               <CardContent className="p-6">
-                <div className="mb-2 text-3xl font-black text-blue-600 sm:text-4xl">
+                <div className="text-brand mb-2 text-3xl font-black sm:text-4xl">
                   {stat.value}
                 </div>
                 <div className="text-sm font-medium text-slate-600">

@@ -12,7 +12,7 @@ export function TeamworkCtaSection() {
       <Container className="space-y-14">
         <div className="grid grid-cols-1 items-center gap-8 rounded-3xl border border-blue-100 bg-blue-50/70 p-8 sm:p-12 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7">
-            <span className="text-xs font-bold text-blue-600">
+            <span className="text-brand text-xs font-bold">
               مجموعه همکاری تیمی
             </span>
             <h2 className="text-2xl font-black text-slate-900 sm:text-3xl">

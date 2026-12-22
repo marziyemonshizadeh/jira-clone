@@ -81,7 +81,7 @@ export function KanbanShowcaseSection() {
                               className="inline-flex items-center gap-1 font-mono"
                               dir="ltr"
                             >
-                              <CheckSquare className="h-3.5 w-3.5 text-blue-600" />
+                              <CheckSquare className="text-brand h-3.5 w-3.5" />
                               {item.key}
                             </span>
                             <span>{item.owner}</span>

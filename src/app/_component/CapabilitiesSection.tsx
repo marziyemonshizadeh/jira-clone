@@ -13,7 +13,7 @@ import { CAPABILITIES } from "./landing.data";
 
 export function CapabilitiesSection() {
   const renderIcon = (id: string) => {
-    if (id === "graph") return <Network className="h-5 w-5 text-blue-600" />;
+    if (id === "graph") return <Network className="text-brand h-5 w-5" />;
     if (id === "search") return <Search className="h-5 w-5 text-indigo-600" />;
     return <Sparkles className="h-5 w-5 text-purple-600" />;
   };
@@ -45,7 +45,7 @@ export function CapabilitiesSection() {
               <CardFooter>
                 <a
                   href={item.href}
-                  className="text-sm font-bold text-blue-600 hover:text-blue-700"
+                  className="text-brand hover:text-brand-hover text-sm font-bold"
                 >
                   {item.cta} ←
                 </a>
