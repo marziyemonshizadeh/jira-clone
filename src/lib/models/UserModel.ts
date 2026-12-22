@@ -1,11 +1,18 @@
 import mongoose from "mongoose";
+import {
+  PASSWORD_MIN_LENGTH,
+  USERNAME_MIN_LENGTH,
+} from "../services/constants";
 
 const UserModelSchema = new mongoose.Schema({
   userName: {
     type: String,
     required: [true, "نام کاربری الزامی است"],
     trim: true,
-    minLength: [3, "نام کاربری حداقل باید 3 کاراکتر داشته باشد"],
+    minLength: [
+      USERNAME_MIN_LENGTH,
+      `نام کاربری حداقل باید ${USERNAME_MIN_LENGTH} کاراکتر داشته باشد`,
+    ],
   },
 
   email: {
@@ -16,10 +23,34 @@ const UserModelSchema = new mongoose.Schema({
     lowercase: true,
   },
 
+  image: {
+    type: String,
+    default: null,
+  },
+  firstName: {
+    type: String,
+    trim: true,
+    default: "",
+  },
+  lastName: {
+    type: String,
+    trim: true,
+    default: "",
+  },
+  career: {
+    type: String,
+    trim: true,
+    default: "",
+  },
+  provider: {
+    type: String,
+    enum: ["credentials", "google", "github", "gitlab"],
+    default: "credentials",
+  },
   password: {
     type: String,
-    required: [true, "گذرواژه الزامی است"],
-    minLength: 8,
+    required: false,
+    minLength: PASSWORD_MIN_LENGTH,
     select: false,
   },
 
