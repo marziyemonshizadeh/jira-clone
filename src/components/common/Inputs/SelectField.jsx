@@ -6,30 +6,51 @@ import Select, { components } from "react-select";
 const getCustomStyles = (hasError, isDisabled) => ({
   control: (provided, state) => ({
     ...provided,
-    backgroundColor: isDisabled ? "var(--muted)" : "var(--input)",
-    borderColor: hasError ? "red !important" : "var(--border)",
-    borderWidth: "1px",
-    fontSize: "14px",
     minHeight: "40px",
-    padding: "2px",
-    boxShadow: "none",
-    borderRadius: "6px",
+    width: "100%",
+    backgroundColor: isDisabled
+      ? "color-mix(in oklab, var(--input) 50%, transparent)"
+      : "transparent",
+    borderColor: hasError
+      ? "var(--destructive)"
+      : state.isFocused
+        ? "var(--ring)"
+        : "var(--input)",
+    borderWidth: "1px",
+    borderStyle: "solid",
+    borderRadius: "var(--radius-lg)",
+    fontSize: "0.875rem",
+    lineHeight: "1.25rem",
+    padding: 0,
+    boxShadow: hasError
+      ? "0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent)"
+      : state.isFocused
+        ? "0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent)"
+        : "none",
+    opacity: isDisabled ? 0.5 : 1,
     cursor: isDisabled ? "not-allowed" : "default",
-    opacity: isDisabled ? 0.6 : 1,
+    transition: "color 150ms, box-shadow 150ms, border-color 150ms",
     "&:hover": {
-      borderColor: isDisabled
-        ? "var(--border)"
-        : hasError
-          ? "red !important"
-          : "var(--border)",
+      borderColor: hasError
+        ? "var(--destructive)"
+        : state.isFocused
+          ? "var(--ring)"
+          : "var(--input)",
     },
+  }),
+  valueContainer: (provided) => ({
+    ...provided,
+    padding: "0.25rem 0.625rem",
+    gap: "0.25rem",
   }),
 
   placeholder: (base) => ({
     ...base,
-    fontSize: "13px",
+    fontSize: "0.875rem",
+    lineHeight: "1.25rem",
     fontWeight: 400,
-    color: "color-mix(in oklab, var(--muted-foreground) 80%, transparent)",
+    color: "var(--muted-foreground)",
+    margin: 0,
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -38,8 +59,14 @@ const getCustomStyles = (hasError, isDisabled) => ({
 
   menu: (provided) => ({
     ...provided,
-    backgroundColor: "var(--background) !important",
-    zIndex: 200,
+    backgroundColor: "var(--popover)",
+    color: "var(--popover-foreground)",
+    border: "1px solid var(--border)",
+    borderRadius: "var(--radius-lg)",
+    boxShadow:
+      "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+    overflow: "hidden",
+    zIndex: 9999,
   }),
   // for fix options do not display well on
   menuPortal: (provided) => ({
@@ -49,47 +76,56 @@ const getCustomStyles = (hasError, isDisabled) => ({
   }),
   option: (provided, state) => ({
     ...provided,
-    fontSize: "14px",
-    width: "100%",
-    border: ".5px solid var(--input)",
+    fontSize: "0.875rem",
+    lineHeight: "1.25rem",
+    padding: "0.5rem 0.625rem",
+    cursor: "pointer",
     backgroundColor: state.isSelected
       ? "var(--primary)"
       : state.isFocused
         ? "var(--accent)"
-        : "var(--background) !important",
-    // backgroundColor: "var(--input) !important",
-    // color: state.isFocused ? "var(--bs-light)" : "var(--bs-body-color)",
-    color: state.isSelected ? "white" : "var(--foreground) !important",
+        : "transparent",
+    color: state.isSelected
+      ? "var(--primary-foreground)"
+      : state.isFocused
+        ? "var(--accent-foreground)"
+        : "var(--popover-foreground)",
     "&:active": {
-      backgroundColor: "var(--bs-primary-dark)",
+      backgroundColor: "var(--accent)",
     },
   }),
   singleValue: (provided) => ({
     ...provided,
-    backgroundColor: "var(--bs-primary-dark)",
-    color: "var(--bs-body-color)",
+    backgroundColor: "transparent",
+    color: "var(--foreground)",
+    margin: 0,
   }),
   multiValue: (provided) => ({
     ...provided,
-    backgroundColor: "var(--bs-gray-200)",
-    color: "var(--bs-body-color)",
-    border: "1px solid var(--color-gray-200)",
+    backgroundColor: "var(--secondary)",
+    color: "var(--secondary-foreground)",
+    borderRadius: "var(--radius-sm)",
   }),
   multiValueLabel: (provided) => ({
     ...provided,
-    color: "var(--bs-body-color)",
+    color: "var(--secondary-foreground)",
   }),
   multiValueRemove: (provided) => ({
     ...provided,
-    color: "var(--bs-body-color)",
+    color: "var(--muted-foreground)",
     ":hover": {
       backgroundColor: "transparent",
-      color: "red",
+      color: "var(--destructive)",
     },
   }),
   input: (provided) => ({
     ...provided,
-    color: "var(--bs-body-color)",
+    color: "var(--foreground)",
+    margin: 0,
+    padding: 0,
+  }),
+  indicatorSeparator: () => ({
+    display: "none",
   }),
 });
 // #endregion
@@ -150,90 +186,87 @@ function SelectField({
   disabled = false,
   ...restProps
 }) {
-  return (
-    isFormField ? (
-      <Controller
-        name={name}
-        control={control}
-        disabled={disabled}
-        render={({ field, fieldState }) => {
-          const hasError = !!fieldState.error;
-          const isSameValue = (optionValue, value) =>
-            optionValue === value || String(optionValue) === String(value);
+  return isFormField ? (
+    <Controller
+      name={name}
+      control={control}
+      disabled={disabled}
+      render={({ field, fieldState }) => {
+        const hasError = !!fieldState.error;
+        const isSameValue = (optionValue, value) =>
+          optionValue === value || String(optionValue) === String(value);
 
-          const getValue = () => {
-            const rhfValue = field.value;
+        const getValue = () => {
+          const rhfValue = field.value;
 
-            if (isMulti) {
-              const valueArray = Array.isArray(rhfValue) ? rhfValue : [];
-              return (
-                options?.filter((option) =>
-                  valueArray.some((item) => isSameValue(option.value, item)),
-                ) || []
-              );
-            } else {
-              if (rhfValue === null || rhfValue === undefined) return null;
+          if (isMulti) {
+            const valueArray = Array.isArray(rhfValue) ? rhfValue : [];
+            return (
+              options?.filter((option) =>
+                valueArray.some((item) => isSameValue(option.value, item)),
+              ) || []
+            );
+          } else {
+            if (rhfValue === null || rhfValue === undefined) return null;
 
-              return (
-                options?.find((option) =>
-                  isSameValue(option.value, rhfValue),
-                ) || null
-              );
-            }
-          };
+            return (
+              options?.find((option) => isSameValue(option.value, rhfValue)) ||
+              null
+            );
+          }
+        };
 
-          const handleChange = (selectedOption) => {
-            if (disabled) return;
+        const handleChange = (selectedOption) => {
+          if (disabled) return;
 
-            if (isMulti) {
-              const value = selectedOption
-                ? selectedOption.map((item) => item.value)
-                : [];
-              field.onChange(value);
-            } else {
-              const value = selectedOption ? selectedOption.value : null;
-              field.onChange(value);
-            }
-          };
+          if (isMulti) {
+            const value = selectedOption
+              ? selectedOption.map((item) => item.value)
+              : [];
+            field.onChange(value);
+          } else {
+            const value = selectedOption ? selectedOption.value : null;
+            field.onChange(value);
+          }
+        };
 
-          return (
-            <Select
-              {...menuPortalProps}
-              {...restProps}
-              name={field.name}
-              value={getValue()}
-              onChange={handleChange}
-              onBlur={field.onBlur}
-              options={options}
-              closeMenuOnSelect={isMulti ? false : true}
-              isMulti={isMulti}
-              isSearchable={isSearchable ?? true}
-              placeholder={placeholder || "یک مورد را انتخاب کنید"}
-              isClearable={isClearable && !disabled}
-              isDisabled={disabled}
-              className={`react-select-styled w-100 ${restProps.className}`}
-              classNamePrefix="react-select"
-              components={{ NoOptionsMessage, DropdownIndicator }}
-              styles={getCustomStyles(hasError, disabled)}
-            />
-          );
-        }}
-      />
-    ) : (
-      <Select
-        {...menuPortalProps}
-        {...restProps}
-        options={options}
-        placeholder={placeholder || ""}
-        isClearable={false}
-        isDisabled={disabled}
-        className={`react-select-styled w-100 ${restProps.className}`}
-        classNamePrefix="react-select"
-        styles={getCustomStyles(false, disabled)}
-        isSearchable={false}
-        components={{ DropdownIndicator }}
-      />
-    )
+        return (
+          <Select
+            {...menuPortalProps}
+            {...restProps}
+            name={field.name}
+            value={getValue()}
+            onChange={handleChange}
+            onBlur={field.onBlur}
+            options={options}
+            closeMenuOnSelect={isMulti ? false : true}
+            isMulti={isMulti}
+            isSearchable={isSearchable ?? true}
+            placeholder={placeholder || "یک مورد را انتخاب کنید"}
+            isClearable={isClearable && !disabled}
+            isDisabled={disabled}
+            className={`react-select-styled w-100 ${restProps.className}`}
+            classNamePrefix="react-select"
+            components={{ NoOptionsMessage, DropdownIndicator }}
+            styles={getCustomStyles(hasError, disabled)}
+          />
+        );
+      }}
+    />
+  ) : (
+    <Select
+      {...menuPortalProps}
+      {...restProps}
+      options={options}
+      placeholder={placeholder || ""}
+      isClearable={false}
+      isDisabled={disabled}
+      className={`react-select-styled w-100 ${restProps.className}`}
+      classNamePrefix="react-select"
+      styles={getCustomStyles(false, disabled)}
+      isSearchable={false}
+      components={{ DropdownIndicator }}
+    />
   );
 }
 // #endregion

@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useRef, type ChangeEvent, type ReactNode } from "react";
+import { Camera, Trash2 } from "lucide-react";
 import {
   Controller,
   type Control,
@@ -18,9 +21,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { DEFAULT_USER_AVATAR } from "@/lib/services/constants";
 import { formatNumberWithCommas, NumericInput } from "@/lib/services/helper";
+import {
+  PROFILE_IMAGE_ALLOWED_TYPES,
+  PROFILE_IMAGE_MAX_BYTES,
+} from "@/lib/validations/userSchema";
 
 // #region ---------- Types & Pure Helpers
 
@@ -659,6 +669,136 @@ export function FormTimeInput<
           }}
         />
       )}
+    </FormFieldWrapper>
+  );
+}
+
+// #endregion
+
+// #region ---------- FormImageInput
+
+export interface FormImageInputProps<
+  TFieldValues extends FieldValues = FieldValues,
+  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+> extends FormFieldWrapperProps<TFieldValues, TName> {
+  fallbackText?: string;
+  helperText?: string;
+  className?: string;
+}
+
+export function FormImageInput<
+  TFieldValues extends FieldValues = FieldValues,
+  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+>({
+  fallbackText = "U",
+  helperText = "فرمت‌های مجاز: PNG، JPEG، WEBP (حداکثر ۵۰۰ کیلوبایت)",
+  className,
+  ...wrapperProps
+}: FormImageInputProps<TFieldValues, TName>) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  return (
+    <FormFieldWrapper {...wrapperProps}>
+      {(field) => {
+        const currentSrc =
+          typeof field.value === "string" && field.value.trim().length > 0
+            ? field.value
+            : DEFAULT_USER_AVATAR;
+        const hasCustomImage = Boolean(
+          typeof field.value === "string" && field.value.trim().length > 0,
+        );
+
+        const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (!file) return;
+
+          if (
+            !PROFILE_IMAGE_ALLOWED_TYPES.includes(
+              file.type as (typeof PROFILE_IMAGE_ALLOWED_TYPES)[number],
+            )
+          ) {
+            toast.add({
+              title:
+                "فرمت تصویر مجاز نیست. لطفاً PNG، JPEG یا WEBP انتخاب کنید.",
+              type: "error",
+              timeout: 5000,
+            });
+            return;
+          }
+
+          if (file.size > PROFILE_IMAGE_MAX_BYTES) {
+            toast.add({
+              title: "حجم تصویر نباید بیشتر از ۵۰۰ کیلوبایت باشد.",
+              type: "error",
+              timeout: 5000,
+            });
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === "string") {
+              field.onChange(reader.result);
+              field.onBlur();
+            }
+          };
+          reader.readAsDataURL(file);
+        };
+
+        return (
+          <div className={cn("flex flex-wrap items-center gap-4", className)}>
+            <Avatar className="border-border size-16 border">
+              <AvatarImage src={currentSrc} alt="تصویر پروفایل" />
+              <AvatarFallback>{fallbackText}</AvatarFallback>
+            </Avatar>
+
+            <input
+              ref={fileInputRef}
+              id={field.id}
+              type="file"
+              accept={PROFILE_IMAGE_ALLOWED_TYPES.join(",")}
+              disabled={wrapperProps.disabled}
+              onChange={handleFileChange}
+              className="hidden"
+            />
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={wrapperProps.disabled}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Camera className="size-4" />
+                  {hasCustomImage ? "تغییر تصویر" : "انتخاب تصویر"}
+                </Button>
+
+                {hasCustomImage && !wrapperProps.disabled && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => {
+                      field.onChange(null);
+                      field.onBlur();
+                    }}
+                  >
+                    <Trash2 className="size-4" />
+                    حذف تصویر
+                  </Button>
+                )}
+              </div>
+              {helperText && (
+                <p className="text-muted-foreground text-xs">{helperText}</p>
+              )}
+            </div>
+          </div>
+        );
+      }}
     </FormFieldWrapper>
   );
 }
