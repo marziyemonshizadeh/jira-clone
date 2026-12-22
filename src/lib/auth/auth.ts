@@ -3,6 +3,8 @@ import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
+import GitlabProvider from "next-auth/providers/gitlab";
+
 import { connectToDB } from "../db";
 import UserModel from "../models/UserModel";
 import {
@@ -125,6 +127,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       clientSecret: process.env.AUTH_GOOGLE_SECRET,
     }),
 
+    GitlabProvider({
+      clientId: process.env.AUTH_GITLAB_CLIENT_ID,
+      clientSecret: process.env.AUTH_GITLAB_CLIENT_SECRET,
+    }),
+
     // OTP auth
     Credentials({
       id: "email-otp",
@@ -178,7 +185,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signIn: async ({ user, account }) => {
       if (
         account?.provider === OAUTH_PROVIDER.GITHUB ||
-        account?.provider === OAUTH_PROVIDER.GOOGLE
+        account?.provider === OAUTH_PROVIDER.GOOGLE ||
+        account?.provider === OAUTH_PROVIDER.GITLAB
       ) {
         const normalizedEmail = user.email?.trim().toLowerCase();
         if (!normalizedEmail) {
@@ -187,44 +195,52 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         await connectToDB();
 
-        let dbUser = await UserModel.findOne({ email: normalizedEmail });
+        let exsistingUser = await UserModel.findOne({ email: normalizedEmail });
 
-        if (!dbUser) {
+        if (!exsistingUser) {
           try {
-            dbUser = await UserModel.create({
+            exsistingUser = await UserModel.create({
               userName: buildSafeOAuthUserName(user.name, normalizedEmail),
               email: normalizedEmail,
               image: user.image ?? null,
+              provider: account.provider,
               emailVerified: true,
             });
           } catch (error) {
             if (!isMongoDuplicateKeyError(error)) {
               throw error;
             }
-            dbUser = await UserModel.findOne({ email: normalizedEmail });
-            if (!dbUser) {
+            exsistingUser = await UserModel.findOne({ email: normalizedEmail });
+            if (!exsistingUser) {
               throw error;
             }
           }
         } else {
           let needsSave = false;
-          if (!dbUser.emailVerified) {
-            dbUser.emailVerified = true;
+          if (!exsistingUser.emailVerified) {
+            exsistingUser.emailVerified = true;
             needsSave = true;
           }
-          if (!dbUser.image && user.image) {
-            dbUser.image = user.image;
+          if (!exsistingUser.image && user.image) {
+            exsistingUser.image = user.image;
+            needsSave = true;
+          }
+          if (
+            !exsistingUser.provider ||
+            exsistingUser.provider === "credentials"
+          ) {
+            exsistingUser.provider = account.provider;
             needsSave = true;
           }
           if (needsSave) {
-            await dbUser.save();
+            await exsistingUser.save();
           }
         }
 
-        user.id = dbUser._id.toString();
-        user.userName = dbUser.userName;
-        user.email = dbUser.email;
-        user.image = dbUser.image ?? user.image ?? null;
+        user.id = exsistingUser._id.toString();
+        user.userName = exsistingUser.userName;
+        user.email = exsistingUser.email;
+        user.image = exsistingUser.image ?? user.image ?? null;
       }
 
       return true;
