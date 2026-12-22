@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+
 import LoginForm from "@/app/(auth)/login/_component/LoginForm";
 import { AUTH_ROUTES } from "@/lib/services/constants";
 import { getUser } from "@/lib/utils/authUtility";

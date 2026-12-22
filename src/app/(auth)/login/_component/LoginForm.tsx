@@ -148,13 +148,21 @@ export default function LoginForm() {
           </button>
         </form>
       </FormProvider>
-      <div className="my-2 flex h-16 gap-2">
+      <div className="text-neutral-500 text-sm text-center font-bold my-2">
+        یا لاگین با:
+      </div>
+
+
+      <div className="my-2 space-y-2 ">
         <button
           onClick={() =>
+          {
+            console.log("test");
             signIn(OAUTH_PROVIDER.GOOGLE, { redirectTo: continueUrl })
           }
+          }
           type="button"
-          className="flex w-full items-center justify-center gap-3 rounded-lg border border-white/10 bg-[#0d0d0d] px-4 py-3 text-sm font-medium text-white transition hover:border-white/20 hover:bg-white/5"
+          className="flex w-full items-center justify-center gap-3 rounded-lg border border-white/10 bg-[#0d0d0d] px-4 py-2 text-sm font-medium text-white hover:border-white/20"
         >
           <svg
             width="18"
@@ -188,7 +196,7 @@ export default function LoginForm() {
             signIn(OAUTH_PROVIDER.GITHUB, { redirectTo: continueUrl })
           }
           type="button"
-          className="mt-4 flex w-full items-center justify-center gap-3 rounded-lg border border-white/10 bg-[#24292f] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#30363d]"
+          className="flex w-full items-center justify-center gap-3 rounded-lg border border-white/10 bg-[#24292f] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#30363d]"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -198,6 +206,19 @@ export default function LoginForm() {
             <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.3 9.41 7.88 10.94.58.11.79-.25.79-.56v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.69 1.26 3.35.96.1-.75.4-1.26.73-1.55-2.56-.29-5.26-1.28-5.26-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18A11.1 11.1 0 0 1 12 8.13c.98 0 1.96.13 2.88.38 2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.12 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.42.36.78 1.08.78 2.18v3.22c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
           </svg>
           ورود با گیت‌هاب
+        </button>
+
+        <button
+          onClick={() =>
+            signIn(OAUTH_PROVIDER.GITLAB, { redirectTo: continueUrl })
+          }
+          type="button"
+          className="flex w-full items-center justify-center gap-3 rounded-lg border border-white/10 bg-[#24292f] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#30363d]"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-gitlab" viewBox="0 0 16 16">
+            <path d="m15.734 6.1-.022-.058L13.534.358a.57.57 0 0 0-.563-.356.6.6 0 0 0-.328.122.6.6 0 0 0-.193.294l-1.47 4.499H5.025l-1.47-4.5A.572.572 0 0 0 2.47.358L.289 6.04l-.022.057A4.044 4.044 0 0 0 1.61 10.77l.007.006.02.014 3.318 2.485 1.64 1.242 1 .755a.67.67 0 0 0 .814 0l1-.755 1.64-1.242 3.338-2.5.009-.007a4.05 4.05 0 0 0 1.34-4.668Z"/>
+          </svg>
+          ورود با اکانت گیت لب
         </button>
       </div>
 
