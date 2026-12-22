@@ -1,11 +1,22 @@
-import React from 'react'
+import { redirect } from "next/navigation";
 
-// type ProfileProps = {}
+import ProfileForm from "./_component/ProfileForm";
+import { getUserProfileById } from "@/lib/data/userDal";
+import { AUTH_ROUTES } from "@/lib/services/constants";
+import { getUser } from "@/lib/utils/authUtility";
 
-function ProfilePage({}) {
-  return (
-    <div>ProfilePage</div>
-  )
+async function ProfilePage() {
+  const sessionUser = await getUser();
+  if (!sessionUser) {
+    redirect(AUTH_ROUTES.LOGIN);
+  }
+
+  const profile = await getUserProfileById(sessionUser._id);
+  if (!profile) {
+    redirect(AUTH_ROUTES.LOGIN);
+  }
+
+  return <ProfileForm profile={profile} />;
 }
 
-export default ProfilePage
+export default ProfilePage;
